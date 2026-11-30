@@ -147,3 +147,19 @@ Not yet done: A6 and A7 (microphone permission, tuner), A8 (lifecycle and route 
 - **Latency (about 100 ms) was not measured.** The self-test's detection time includes the speaker path. A fair figure needs an external, timed tone. Reported as open.
 - The cpal input stream sets no input preset. AAudio then chooses its default (voice recognition on recent Android), which may apply noise suppression or gain control. The Note 10+ still tuned a guitar, but this is a risk on other phones. cpal 0.18.2 offers no way to set the preset.
 - cpal enables AAudio low-latency mode only with its `realtime` feature, which ADR-015 bans (the MPL-2.0 `audio_thread_priority` dependency). Low-latency output and input on Android need another route (a patched or forked cpal, or an own thin AAudio layer). Phase 7 must decide this before promising low latency.
+### 2026-11-30 (late): A8, route changes and lifecycle
+Probe: `s12_probe.dart` playing the TYPICAL score, logging every 5 s with `advancing` (the tick moved since the last line, so the audio callback is running), the Flutter lifecycle, and the full logcat. A Bluetooth headset (A2DP) was used for the route changes, because the USB-C port carried the adb cable.
+
+**Route changes: met.**
+- Headset connected (t = 618.441): the AAudio stream went from started to disconnected (state 13) and closed. The engine opened a new stream and started it 78 ms later. The user heard the sound move to the headset.
+- Headset disconnected (t = 639.231): same sequence, new stream 60 ms later. The user heard the sound return to the speaker.
+- No crash, `lastError` stayed `null`, and `advancing` stayed `true`. The rebuild logic that ADR-024 and the Windows work provide also works with cpal's AAudio host.
+
+**Background and lock: not met.**
+- The user pressed Home at 652.7 and locked the screen at 664 (`paused`, then `ACTION_SCREEN_OFF`). Dart kept logging and the tick kept advancing for 71 s.
+- At **724.857 Android froze the process** (`LocationManagerService: onFreezeStateChanged, uid[10030]=true`, the cached-app freezer). It stayed frozen until the user reopened the app at **1017.240** (292 s).
+- During the freeze the Dart log stopped and the **tick advanced by only 34** (2 706 to 2 740), against about 9 400 ticks if the engine had kept rendering. So the audio callback did not run: the playback stopped, even though the system still listed the player as `started` at 815 s. After the app came back the tick moved normally.
+- The user said the music kept playing in the background and with the screen locked. That is consistent with the first 71 s; the log shows nothing playing from 725 s to 1017 s. The user was not asked to listen again in that window.
+- Cause: the app has no foreground service, so it is a cached process after Home. Phase 7 needs a media foreground service (with its notification, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` on Android 14 and later) if playback must continue with the screen off. Without it, treat Android playback as foreground-only.
+
+**Not measured:** a headset with a microphone while the tuner runs (Bluetooth would switch to the call profile), an app kill and restart during playback, and phone calls interrupting audio focus. Audio focus is not requested anywhere in the code; Phase 7 needs it.
