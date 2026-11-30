@@ -271,7 +271,9 @@ fn wiring(root: &Path, inv: &Inventory) -> Vec<String> {
             c if c.starts_with("test:") => Some((CI_WORKFLOW, "cargo test --workspace")),
             c if c.starts_with("bench:") => Some((CI_WORKFLOW, "cargo bench --workspace --no-run")),
             "ci:complexity" => Some((CI_WORKFLOW, "clippy::cognitive_complexity")),
-            "workflow:public-api" => Some((WEEKLY_WORKFLOW, "cargo +nightly public-api")),
+            "workflow:public-api" => {
+                Some((WEEKLY_WORKFLOW, "cargo +nightly-2026-10-31 public-api"))
+            }
             "workflow:coverage" => Some((WEEKLY_WORKFLOW, "cargo llvm-cov")),
             "workflow:fuzz" => Some((WEEKLY_WORKFLOW, "cargo +nightly fuzz run import_smf")),
             "xtask:freshness" => Some((WEEKLY_WORKFLOW, "xtask fitness freshness")),
