@@ -19,7 +19,7 @@ Scale: Likelihood and impact are Low, Medium, High.
 | R-09 | Chord naming ambiguity causes disagreement with users | Medium | Low | Golden set agreed with user; multiple names returned | 2 |
 | R-10 | MIDI import string assignment produces unplayable TAB | High | Low | Report and playability heuristic; user edits | 4 |
 | R-11 | Tuner unstable on low E or with noisy input | Medium | Medium | S3; window size tuning; clarity threshold | 5 |
-| R-12 | Mobile packaging and audio latency | Medium | Medium | S12 before Phase 7 | 7 |
+| R-12 | Mobile packaging and audio latency | Medium | Medium | S12 (Android) done 2026-11-30: no packaging blocker (an arm64 APK builds and runs, 24.7 MB); audio works only with the ADR-042 context hand-off; output latency 225 to 245 ms because cpal's low-latency mode needs the banned `realtime` feature; background playback needs a foreground service. Open: iOS (no device), file access, UI frame times on the phone, a second device (R-21) | 7 |
 | R-13 | Engraving quality for standard notation consumes far more time than estimated | Medium (lowered from High by the user, 2026-11-26, after 6c-5b; review at the 6c exit) | Medium (unchanged) | See the R-13 note below the table | 6c |
 | R-14 | Guitar Pro format and legal uncertainty | Medium | Medium | S10 done (2026-11-11): GP3 to GP5 5.00 read and GP5 written, checked against TuxGuitar 2.0.1 only. Mitigation: clean-room implementation (ADR-036 section 2), refusal of unverified layouts, and import reports. Open: no file written by Guitar Pro, no 5.10 file, brush direction, text encoding, and a legal review before a commercial release | 6d |
 | R-15 | AI features fail to reach useful quality | High | Medium | Candidates only; timeboxes; agreed quality thresholds | 9, 10 |

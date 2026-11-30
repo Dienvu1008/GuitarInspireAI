@@ -2,7 +2,7 @@
 
 Purpose: Entry gate of Phase 7 ([technical-spikes.md](../../docs/research/technical-spikes.md) S12). Show, before any Phase 7 code, that the Rust core, the frb bridge, audio playback and the tuner run on an Android device, and measure what they cost there. The answers feed the Phase 7 ADR with its acceptance criteria fixed first.
 
-Status: **Plan in progress.** The user answered the questions of section 3 on 2026-11-30 (device, toolchain install, API 26) and asked to proceed. The criteria A1 to A9 are not yet confirmed one by one; the user may still change them before the results are judged. Thresholds are fixed by the user before the spike runs and are not changed to match a result.
+Status: **Executed on 2026-11-30** on one Galaxy Note 10+ (Android 12). The result and a proposal are in section 8; the user decides Go, Revise or No-Go. The criteria were proposed here and used as written. The user answered the questions of section 3 (device, toolchain install, API 26) and asked to proceed. Thresholds are fixed by the user before the spike runs and are not changed to match a result.
 
 Related: [technical-spikes.md](../../docs/research/technical-spikes.md) (S12), [ADR-004](../../docs/architecture/decisions/ADR-004-flutter-desktop-first.md), [ADR-005](../../docs/architecture/decisions/ADR-005-dart-rust-interop-frb.md), [ADR-007](../../docs/architecture/decisions/ADR-007-audio-thread-isolation.md), [ADR-022](../../docs/architecture/decisions/ADR-022-unsafe-confined-to-generated-ffi.md), [ADR-025](../../docs/architecture/decisions/ADR-025-single-machine-evidence-accepted.md), [performance-requirements.md](../../docs/architecture/performance-requirements.md), [cross-platform-ui.md](../../docs/architecture/cross-platform-ui.md), risks R-12 and R-21.
 
@@ -163,3 +163,59 @@ Probe: `s12_probe.dart` playing the TYPICAL score, logging every 5 s with `advan
 - Cause: the app has no foreground service, so it is a cached process after Home. Phase 7 needs a media foreground service (with its notification, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` on Android 14 and later) if playback must continue with the screen off. Without it, treat Android playback as foreground-only.
 
 **Not measured:** a headset with a microphone while the tuner runs (Bluetooth would switch to the call profile), an app kill and restart during playback, and phone calls interrupting audio focus. Audio focus is not requested anywhere in the code; Phase 7 needs it.
+## 8. Report (A9)
+
+### 8.1 Result per criterion
+| Id | Result | Evidence |
+|---|---|---|
+| A1 | Met | `mc-ffi` builds for `aarch64-linux-android` with `--locked` in 69 s on the first try. Desktop builds, `cargo test --workspace --all-features --locked` (all suites) and `cargo xtask fitness all` pass. |
+| A2 | Met | Debug APK installs and starts; bridge round trip works (revision 0 to 2 after typing a note). |
+| A3 | Met after ADR-042 | One JNI function (3 `unsafe` tokens) and two Android-only dependency edges, both already in the lock file. [ADR-042](../../docs/architecture/decisions/ADR-042-android-context-jni-exception.md) accepted by the user; FF-01 and FF-34 extended, not weakened. |
+| A4 | Met | Bundled SoundFont loads; the TYPICAL score plays through cpal AAudio. |
+| A5 | Met; latency reported | Start 55 to 61 ms (budget 100). 600 s, 0 underruns at 7 samples. The user confirmed the sound is right. Track latency 225 to 245 ms (normal mixer, not low latency). |
+| A6 | Met, one gap | `notAsked`, `denied`, `permanentlyDenied` and `granted` are detected and the Settings link works. Gap: with the permission missing, cpal's error is the generic "audio stream error: Internal", not the permission message. |
+| A7 | Partly met | All six open strings of a real guitar were read on the right string with no octave error. The error against a reference (+-2 cents) and the latency (about 100 ms) are not shown: no calibrated tone source, and the speaker-to-microphone self-test is not a valid source. |
+| A8 | Route changes met; background not met | Both route changes rebuilt the stream in under 80 ms with no error. After Home and screen lock Android froze the process 71 s later and the engine stopped for 292 s. |
+| A9 | This section | |
+
+### 8.2 Faults and findings (in the order they blocked work)
+1. The SoundFont path was Windows-only. Fixed (asset and a byte-identical copy).
+2. cpal needs `ndk-context`; a Flutter app sets none. Fixed with the ADR-042 function. **This is the one structural finding:** without it Android has no audio and no tuner.
+3. `Directory.systemTemp` is `/` on Android; Kotlin's incremental cache fails across drives C: and D:.
+4. cpal's low-latency AAudio mode needs its `realtime` feature, which ADR-015 bans. Output latency 225 to 245 ms on this phone.
+5. cpal sets no input preset, so the microphone runs with AAudio's default processing. It still tuned a guitar here.
+6. The tuner reads background noise as pitch (clarity 0.61 to 0.70, floor 0.6).
+7. The tuner's permission message and its "Windows privacy settings" text are Windows-only.
+8. No foreground service, so Android freezes the app after about a minute in the background.
+9. No audio-focus handling: a call or another player does not pause or duck our audio.
+10. Not tried: opening or saving a file (Windows file dialogs and paths are used today), frame times of the editor or the notation on the phone, a second device.
+
+### 8.3 What is Android-only code today
+- `crates/mc-ffi/src/android_context.rs` (one function), `packages/mc_ffi/android` (a build file and one Java class), `app/android` (Gradle project, `MainActivity.kt` with the permission channel and a tone generator for the probe), `app/lib/src/soundfont.dart` (the asset path), and the probes `s12_probe.dart` and `s12_probe_tuner.dart` (to be removed or moved to a test tool when Phase 7 starts).
+- Sizes: release APK for arm64 only, 24.7 MB. A debug APK with three ABIs, 135 MB.
+
+### 8.4 Estimate for Phase 7 (Android only)
+An engineering estimate in FTE weeks, not a promise (the same basis as the Phase 6c baseline). The existing plan said 4 to 8 weeks for Android and iOS together.
+
+| Work | FTE weeks |
+|---|---|
+| Compact layouts: bottom navigation, tuner, chord finder, fretboard, TAB view, quick edit | 3 to 5 |
+| Touch input: selection and editing gestures | 1.5 to 3 |
+| Playback service: foreground service, audio focus, interruptions, notification | 1 to 2 |
+| Low-latency audio path (decide between a patched cpal and an own AAudio layer, then build it) | 1 to 3 |
+| Microphone and tuner: permission flow in Dart, per-platform messages, input preset, noise or level gate | 1 to 2 |
+| Files and storage on Android: open, save, export, autosave folder | 1.5 to 3 |
+| Build, CI and packaging: an Android CI job, signing, AAB, size | 1 to 2 |
+| Device matrix and performance measurement (frame times, a second device, R-21) | 1 to 2 |
+| **Total** | **11 to 22** |
+
+The range is wide because the UI items depend on how much of the desktop editor the first mobile release has to carry. Frame times of the editor on the phone were not measured in S12, which is the largest unknown.
+
+### 8.5 Proposal (the decision is the user's)
+**Go for Phase 7 on Android, with these conditions fixed before code:**
+1. The Phase 7 scope names what is in the first mobile release (the Phase 7 objective lists tuner, chord finder, fretboard, TAB view and quick edit) and what is not.
+2. Criteria for the unmeasured items are written first: editor frame times on the phone, file open and save, background playback behaviour, and the tuner's accuracy against a calibrated tone.
+3. The low-latency decision is an ADR of its own, because it touches ADR-015 (the `realtime` feature) or a fork of cpal.
+4. R-12 stays Medium. R-21 stays open (one device).
+
+iOS stays out of Phase 7 until a device exists (the user's decision of 2026-11-30). The iOS half of S12 remains not started.
