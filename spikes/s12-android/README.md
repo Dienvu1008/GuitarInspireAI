@@ -2,7 +2,7 @@
 
 Purpose: Entry gate of Phase 7 ([technical-spikes.md](../../docs/research/technical-spikes.md) S12). Show, before any Phase 7 code, that the Rust core, the frb bridge, audio playback and the tuner run on an Android device, and measure what they cost there. The answers feed the Phase 7 ADR with its acceptance criteria fixed first.
 
-Status: **Executed on 2026-11-30** on one Galaxy Note 10+ (Android 12). The result and a proposal are in section 8; the user decides Go, Revise or No-Go. The criteria were proposed here and used as written. The user answered the questions of section 3 (device, toolchain install, API 26) and asked to proceed. Thresholds are fixed by the user before the spike runs and are not changed to match a result.
+Status: **Executed on 2026-11-30** on one Galaxy Note 10+ (Android 12). The result and a proposal are in section 8. **Decision (user, 2026-11-30): Go for Phase 7 on Android, and the estimate of 11 to 22 FTE weeks is accepted.** The criteria were proposed here and used as written. The user answered the questions of section 3 (device, toolchain install, API 26) and asked to proceed. Thresholds are fixed by the user before the spike runs and are not changed to match a result.
 
 Related: [technical-spikes.md](../../docs/research/technical-spikes.md) (S12), [ADR-004](../../docs/architecture/decisions/ADR-004-flutter-desktop-first.md), [ADR-005](../../docs/architecture/decisions/ADR-005-dart-rust-interop-frb.md), [ADR-007](../../docs/architecture/decisions/ADR-007-audio-thread-isolation.md), [ADR-022](../../docs/architecture/decisions/ADR-022-unsafe-confined-to-generated-ffi.md), [ADR-025](../../docs/architecture/decisions/ADR-025-single-machine-evidence-accepted.md), [performance-requirements.md](../../docs/architecture/performance-requirements.md), [cross-platform-ui.md](../../docs/architecture/cross-platform-ui.md), risks R-12 and R-21.
 
@@ -155,11 +155,11 @@ Probe: `s12_probe.dart` playing the TYPICAL score, logging every 5 s with `advan
 - Headset disconnected (t = 639.231): same sequence, new stream 60 ms later. The user heard the sound return to the speaker.
 - No crash, `lastError` stayed `null`, and `advancing` stayed `true`. The rebuild logic that ADR-024 and the Windows work provide also works with cpal's AAudio host.
 
-**Background and lock: not met.**
+**Background and lock: not met (confirmed by the user's recollection).**
 - The user pressed Home at 652.7 and locked the screen at 664 (`paused`, then `ACTION_SCREEN_OFF`). Dart kept logging and the tick kept advancing for 71 s.
 - At **724.857 Android froze the process** (`LocationManagerService: onFreezeStateChanged, uid[10030]=true`, the cached-app freezer). It stayed frozen until the user reopened the app at **1017.240** (292 s).
 - During the freeze the Dart log stopped and the **tick advanced by only 34** (2 706 to 2 740), against about 9 400 ticks if the engine had kept rendering. So the audio callback did not run: the playback stopped, even though the system still listed the player as `started` at 815 s. After the app came back the tick moved normally.
-- The user said the music kept playing in the background and with the screen locked. That is consistent with the first 71 s; the log shows nothing playing from 725 s to 1017 s. The user was not asked to listen again in that window.
+- The user first said the music kept playing in the background and with the screen locked. Asked again afterwards, the user recalled that it played for a while after the screen went off and then stopped until the app was opened again. That matches the log: audio for the first 71 s, nothing from 725 s to 1017 s.
 - Cause: the app has no foreground service, so it is a cached process after Home. Phase 7 needs a media foreground service (with its notification, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` on Android 14 and later) if playback must continue with the screen off. Without it, treat Android playback as foreground-only.
 
 **Not measured:** a headset with a microphone while the tuner runs (Bluetooth would switch to the call profile), an app kill and restart during playback, and phone calls interrupting audio focus. Audio focus is not requested anywhere in the code; Phase 7 needs it.
@@ -219,3 +219,6 @@ The range is wide because the UI items depend on how much of the desktop editor 
 4. R-12 stays Medium. R-21 stays open (one device).
 
 iOS stays out of Phase 7 until a device exists (the user's decision of 2026-11-30). The iOS half of S12 remains not started.
+### 8.6 Decision and what stays in the repository (user, 2026-11-30)
+- **Go** for Phase 7 on Android, with the four conditions of section 8.5 to be written before code, and the estimate of 11 to 22 FTE weeks accepted.
+- The probes (`s12_probe.dart`, `s12_probe_tuner.dart`, the tone generator in `MainActivity.kt`) stay in `main` for now: they are the only way to repeat the A5, A7 and A8 measurements. The first Phase 7 slice that replaces them removes them. They are not part of the shipped app: they are separate entry points.
