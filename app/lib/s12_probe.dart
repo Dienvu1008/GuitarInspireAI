@@ -14,6 +14,12 @@ import 'package:flutter/material.dart';
 
 import 'src/soundfont.dart';
 
+class _Lifecycle with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      _log('lifecycle $state');
+}
+
 const _seconds = int.fromEnvironment('S12_SECONDS', defaultValue: 30);
 const _score =
     '/sdcard/Android/data/com.guitarinspire.guitar_inspire/files/probe.giproj';
@@ -22,6 +28,7 @@ void _log(String m) => print('S12 $m');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  WidgetsBinding.instance.addObserver(_Lifecycle());
   runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('S12 probe')))));
   try {
     await _run();
@@ -70,7 +77,8 @@ Future<void> _run() async {
   // Keep playing. Replay when the score ends. Log once per 10 s.
   final run = Stopwatch()..start();
   var loops = 1;
-  var nextLog = 10;
+  var nextLog = 5;
+  var lastTick = 0;
   while (run.elapsed.inSeconds < _seconds) {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final p = service.position();
@@ -79,9 +87,14 @@ Future<void> _run() async {
       await service.play();
     }
     if (run.elapsed.inSeconds >= nextLog) {
-      nextLog += 10;
-      _log('t=${run.elapsed.inSeconds}s tick=${p.tick} playing=${p.playing} '
-          'state=${p.state} loops=$loops lastError=${service.lastError}');
+      nextLog += 5;
+      // "advancing" says whether the audio callback still runs: the tick moves only
+      // when it renders (A8: a route change must not leave the engine stuck).
+      final advancing = p.tick != lastTick;
+      lastTick = p.tick;
+      _log('t=${run.elapsed.inSeconds}s tick=${p.tick} advancing=$advancing '
+          'playing=${p.playing} state=${p.state} loops=$loops '
+          'lastError=${service.lastError}');
     }
   }
   await service.stop();

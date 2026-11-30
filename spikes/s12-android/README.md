@@ -125,3 +125,41 @@ Not yet done: A6 and A7 (microphone permission, tuner), A8 (lifecycle and route 
   - Android 11 and later turn the second denial into a permanent one, so the dialog has no "Don't ask again" box. The status after each step is what the table in performance-requirements calls for.
   - **Gap:** when the permission is missing, cpal reports `audio stream error: Internal`. The Windows mapping to `tuner-permission` does not trigger, so the existing tuner panel would say "The tuner could not start: audio stream error: Internal". Phase 7 should check the permission in Dart before starting the tuner and show a message with a link to Settings. The "Windows privacy settings" text must also become per-platform.
   - The log shows the lifecycle (`inactive`, `hidden`, `paused`, `resumed`) and the status being re-read on `resumed`, which is what makes the return from Settings work.
+### 2026-11-30 (night): A7, the tuner on the Note 10+
+**Real guitar (the user played the six open strings near the bottom edge of the phone).** 599 readings logged. Readings with clarity 0.75 or more and within 50 cents of the assigned string:
+
+| String | Played | Good readings | Error median | p10 to p90 | Max abs |
+|---|---|---|---|---|---|
+| 6 | E2 82.41 Hz | 79 | -3.1 cents | -17 to 5.3 | 45.8 |
+| 5 | A2 110.00 Hz | 31 | +0.9 | -4.1 to 4.9 | 10.0 |
+| 4 | D3 146.83 Hz | 26 | +9.4 | -0.2 to 13.6 | 34.2 |
+| 3 | G3 196.00 Hz | 11 | -4.2 | -5.8 to -3.6 | 6.1 |
+| 2 | B3 246.94 Hz | 20 | -2.4 | -12.2 to 5.5 | 16.9 |
+| 1 | E4 329.63 Hz | 21 | +8.7 | 6.9 to 10.2 | 11.1 |
+
+- All six strings were detected on the right string. **No octave error** among readings with clarity 0.75 or more (0 near +-1200 cents).
+- The guitar itself was not tuned against a reference, so the medians (for example +9 cents on D3 and E4) may be the guitar's tuning, not the tuner's error. The spread within one string is the usable precision figure: mostly within about +-5 to +-10 cents, and 17 to 18 cents wide on E2 where the note decays.
+- **The +-2 cents criterion (A9 of ADR-029, "steady state") is not shown by this test.** It needs a calibrated tone. The two attempts with a tone source failed for reasons that are not the tuner's:
+  - PC `Console.Beep`: the microphone picked up nothing usable.
+  - The phone's own speaker played tones to its own microphone: 247 and 330 Hz were read one octave low (about -1200 cents) and 82 and 110 Hz were not detected. The Note 10+ speaker does not reproduce low notes, and the guitar test shows no such error, so this is a test-source limit. Not repeated.
+  - To close: a calibrated tone source at the microphone (a reference tuner, or a tone from a better speaker), same as the real-guitar gap of ADR-029.
+- **Ambient noise reads as pitch.** Before the first note the log has readings at clarity 0.61 to 0.70 (for example 73 Hz on string 6). The UI floor is 0.6 (`TunerDisplay.clarityFloor`), so a phone in a normal room would show false notes. Phase 7 should test a higher floor (about 0.75) or a level gate on mobile.
+- **Latency (about 100 ms) was not measured.** The self-test's detection time includes the speaker path. A fair figure needs an external, timed tone. Reported as open.
+- The cpal input stream sets no input preset. AAudio then chooses its default (voice recognition on recent Android), which may apply noise suppression or gain control. The Note 10+ still tuned a guitar, but this is a risk on other phones. cpal 0.18.2 offers no way to set the preset.
+- cpal enables AAudio low-latency mode only with its `realtime` feature, which ADR-015 bans (the MPL-2.0 `audio_thread_priority` dependency). Low-latency output and input on Android need another route (a patched or forked cpal, or an own thin AAudio layer). Phase 7 must decide this before promising low latency.
+### 2026-11-30 (late): A8, route changes and lifecycle
+Probe: `s12_probe.dart` playing the TYPICAL score, logging every 5 s with `advancing` (the tick moved since the last line, so the audio callback is running), the Flutter lifecycle, and the full logcat. A Bluetooth headset (A2DP) was used for the route changes, because the USB-C port carried the adb cable.
+
+**Route changes: met.**
+- Headset connected (t = 618.441): the AAudio stream went from started to disconnected (state 13) and closed. The engine opened a new stream and started it 78 ms later. The user heard the sound move to the headset.
+- Headset disconnected (t = 639.231): same sequence, new stream 60 ms later. The user heard the sound return to the speaker.
+- No crash, `lastError` stayed `null`, and `advancing` stayed `true`. The rebuild logic that ADR-024 and the Windows work provide also works with cpal's AAudio host.
+
+**Background and lock: not met.**
+- The user pressed Home at 652.7 and locked the screen at 664 (`paused`, then `ACTION_SCREEN_OFF`). Dart kept logging and the tick kept advancing for 71 s.
+- At **724.857 Android froze the process** (`LocationManagerService: onFreezeStateChanged, uid[10030]=true`, the cached-app freezer). It stayed frozen until the user reopened the app at **1017.240** (292 s).
+- During the freeze the Dart log stopped and the **tick advanced by only 34** (2 706 to 2 740), against about 9 400 ticks if the engine had kept rendering. So the audio callback did not run: the playback stopped, even though the system still listed the player as `started` at 815 s. After the app came back the tick moved normally.
+- The user said the music kept playing in the background and with the screen locked. That is consistent with the first 71 s; the log shows nothing playing from 725 s to 1017 s. The user was not asked to listen again in that window.
+- Cause: the app has no foreground service, so it is a cached process after Home. Phase 7 needs a media foreground service (with its notification, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` on Android 14 and later) if playback must continue with the screen off. Without it, treat Android playback as foreground-only.
+
+**Not measured:** a headset with a microphone while the tuner runs (Bluetooth would switch to the call profile), an app kill and restart during playback, and phone calls interrupting audio focus. Audio focus is not requested anywhere in the code; Phase 7 needs it.
