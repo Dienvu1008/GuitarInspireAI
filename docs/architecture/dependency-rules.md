@@ -102,10 +102,11 @@ Planned `clippy.toml` `disallowed-methods` and `disallowed-types` for `mc-theory
 
 ### 3a. Unsafe code (ADR-022, FF-34)
 
-All crates use the workspace lint table (`[lints] workspace = true`), which sets `unsafe_code = "forbid"`. There are exactly two exceptions (ADR-022, extended by [ADR-027](decisions/ADR-027-unsafe-exception-mmcss-module.md)):
+All crates use the workspace lint table (`[lints] workspace = true`), which sets `unsafe_code = "forbid"`. There are exactly three places (ADR-022, extended by [ADR-027](decisions/ADR-027-unsafe-exception-mmcss-module.md) and [ADR-042](decisions/ADR-042-android-context-jni-exception.md)):
 
-1. `mc-ffi` restates the workspace lints with `unsafe_code = "deny"` so that the generated module may carry `#[allow(unsafe_code)] mod frb_generated;`. Hand-written `mc-ffi` code has no `unsafe`, and generated files are never edited by hand (FF-12).
+1. `mc-ffi` restates the workspace lints with `unsafe_code = "deny"` so that the generated module may carry `#[allow(unsafe_code)] mod frb_generated;`. Hand-written `mc-ffi` code has no `unsafe` except item 3, and generated files are never edited by hand (FF-12).
 2. `mc-audio` restates the workspace lints with `unsafe_code = "deny"` so that `#[cfg(windows)] #[allow(unsafe_code)] mod mmcss;` may make the one MMCSS thread-promotion call. `mmcss.rs` contains exactly one `unsafe` token with a `// SAFETY:` comment directly above it; nothing else in `mc-audio` may use `unsafe`.
+3. `mc-ffi` may also carry `#[cfg(target_os = "android")] #[allow(unsafe_code)] mod android_context;`, one JNI function that gives `ndk-context` the JavaVM and the application Context (ADR-042). `android_context.rs` contains exactly three `unsafe` tokens (the `no_mangle` attribute, the function, one block) with a `// SAFETY:` comment directly above the block. `jni` and `ndk-context` are Android-only dependencies of `mc-ffi` for it.
 
 No other `allow(unsafe_code)` exists in the repository. Any other crate or module that needs `unsafe` requires a new ADR.
 

@@ -79,7 +79,9 @@ phase = 3
 # mc-midi added in Phase 4 (ADR-023); mc-musicxml in Phase 6 (ADR-033); mc-guitarpro in
 # Phase 6d (ADR-036); mc-pdf in Phase 6c-5b (ADR-041 section 12).
 internal = ["mc-app", "mc-audio", "mc-midi", "mc-musicxml", "mc-guitarpro", "mc-pdf"]
-external = ["flutter_rust_bridge"]
+# jni and ndk-context: Android only, for the context hand-off of ADR-042 (both are
+# already in the lock file through cpal).
+external = ["flutter_rust_bridge", "jni", "ndk-context"]
 dev_external = []
 
 [mc-playback]
