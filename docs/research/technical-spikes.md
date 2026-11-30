@@ -1,7 +1,7 @@
 # Technical Spikes
 
 Purpose: Define the proof-of-concept experiments (S1 to S12) that answer questions documentation cannot, with question, timebox, success criteria and the phase gate each one unblocks.
-Status: S1, S2, S4, S5 and S7 executed in M0 (results below). S3 executed in Phase 5 (synthetic and latency measured; real-guitar pending; see ADR-029). S10 executed in Phase 6d for GP3 to GP5 (see ADR-036). S11 executed for Phase 6c (results below; decision pending user approval). S12 executed for Android only on 2026-11-30 (Galaxy Note 10+; see [spikes/s12-android/README.md](../../spikes/s12-android/README.md) section 8); its iOS half is not started because no iOS device exists. S6, S8 and S9 not started.
+Status: S1, S2, S4, S5 and S7 executed in M0 (results below). S3 executed in Phase 5 (synthetic and latency measured; real-guitar pending; see ADR-029). S10 executed in Phase 6d for GP3 to GP5 (see ADR-036). S11 executed for Phase 6c (results below; decision pending user approval). S12 executed for Android only on 2026-11-30, decision Go by the user (Galaxy Note 10+; see [spikes/s12-android/README.md](../../spikes/s12-android/README.md) section 8); its iOS half is not started because no iOS device exists. S6, S8 and S9 not started.
 Related documents: [implementation-phases.md](../roadmap/implementation-phases.md), [dependency-map.md](../roadmap/dependency-map.md), [technology-evaluation.md](technology-evaluation.md), [audio-dsp-architecture.md](../architecture/audio-dsp-architecture.md), [risk-register.md](../roadmap/risk-register.md).
 
 Rules:
