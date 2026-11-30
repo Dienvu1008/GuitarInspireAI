@@ -1,0 +1,160 @@
+# ADR-044 Phase 7 (Android): scope of the first mobile release, slices and acceptance criteria
+
+Status: Proposed (written 2026-11-30 after spike S12; the scope, the thresholds and the choices in section 8 are the user's to confirm or change). Criteria are fixed here before any Phase 7 code, and are not lowered to match a result.
+
+Date: 2026-11-30
+
+Related documents: [spikes/s12-android/README.md](../../../spikes/s12-android/README.md) (results and findings, section 8), [ADR-004](ADR-004-flutter-desktop-first.md), [ADR-007](ADR-007-audio-thread-isolation.md), [ADR-015](ADR-015-dependency-license-policy.md), [ADR-025](ADR-025-single-machine-evidence-accepted.md), [ADR-029](ADR-029-tuner-pitch-detection.md), [ADR-042](ADR-042-android-context-jni-exception.md), [cross-platform-ui.md](../cross-platform-ui.md), [performance-requirements.md](../performance-requirements.md), [implementation-phases.md](../../roadmap/implementation-phases.md), [risk-register.md](../../roadmap/risk-register.md) (R-12, R-21)
+
+## 1. Context
+
+S12 showed that the Rust core, the bridge, playback and the tuner run on a Galaxy Note 10+ (Android 12). The user decided Go for Phase 7 on Android only, and accepted an estimate of 11 to 22 FTE weeks (2026-11-30). The user's conditions for starting were: a named scope for the first mobile release, criteria for the items S12 did not measure, and a separate decision on low latency.
+
+What S12 left open, and this ADR turns into criteria:
+
+- the editor's frame times on a phone (not measured at all);
+- opening and saving files (the app uses desktop file dialogs; save-as is not known to work on Android);
+- playback with the screen off (Android froze the process after 71 s and the engine stopped for 292 s);
+- the tuner against a calibrated tone (accuracy and latency), and false pitches from background noise;
+- low-latency audio (cpal enables it only with its `realtime` feature, banned by ADR-015; the measured output latency was 225 to 245 ms);
+- the microphone permission message (generic error, and Windows-only text);
+- audio focus (not requested anywhere), and a second device (R-21).
+
+## 2. Decision: the scope of the first mobile release
+
+The objective in the roadmap is "tuner, chord finder, fretboard, TAB viewing and quick edit". This ADR makes it concrete.
+
+**In the first release:**
+
+| Area | Content |
+|---|---|
+| Tuner | The microphone tuner for the active track's tuning and capo, with the permission flow, and a message and a Settings link when the microphone is blocked. |
+| Chord finder and fretboard | The same finder, voicing list and fretboard as the desktop, in a compact layout. Insert a voicing at the cursor. |
+| Score view | TAB with the notation staff above it (the existing per-track switch), one active track at a time, scroll and zoom, cursor by tap. |
+| Playback | Play, stop, seek, loop, tempo factor, per-track mute and solo. Continues with the screen off through a foreground service. |
+| Quick edit | Place the cursor by tap. A fret pad enters fret numbers, rests, dots and durations. Delete, undo and redo. Switch track. |
+| Files | Open and save `.giproj`, autosave and crash recovery. |
+
+**Not in the first release:** the pattern editor and library, MIDI, MusicXML, Guitar Pro and PDF import or export, adding or removing tracks and editing tunings, the mixer's volume and pan sliders, recording, the medium and expanded window classes (a tablet gets the compact layout stretched, without polish, and must not crash), landscape polish beyond "no overflow", iOS, store listing and signing for distribution.
+
+## 3. Slices and estimate
+
+The estimate is an engineering estimate in FTE weeks, the same basis as the Phase 6c baseline, and the range the user accepted (11 to 22). Agent time, the user's time and calendar time are recorded separately for each slice. The estimate is not checked against agent time (the user's measure (c) of 2026-11-16). No scope growth.
+
+| Slice | Content | FTE weeks |
+|---|---|---|
+| 7-1 | Platform base: Android CI job, signing by environment, removal of the S12 probes and hacks, path and message cleanup, size budget | 1 to 2 |
+| 7-2 | Audio on Android: foreground service, audio focus, interruptions, route changes, the microphone permission flow and the tuner's messages and noise gate | 2 to 4 |
+| 7-3 | Low latency: its own ADR first, then the audio path | 1 to 3 |
+| 7-4 | Compact layouts and touch input | 4.5 to 8 |
+| 7-5 | Files on Android: open, save, autosave | 1.5 to 3 |
+| 7-6 | Measurement and hardening: frame times, a second device, exit report | 1 to 2 |
+| Total | | 11 to 22 |
+
+Order: 7-1, 7-2, 7-3 and 7-5 can run in any order after 7-1. 7-4 starts after 7-1. 7-6 is last. The low-latency ADR (7-3) is written after 7-1, so that its options are measured on the cleaned build.
+
+Rules, as in Phase 6c: criteria of a slice are fixed before its code (a short addition to this ADR, approved by the user); a fault is fixed with a test; a protected path changes only with an ADR and the trailer; a review point for R-12 at each slice exit.
+
+## 4. Acceptance criteria
+
+All evidence comes from the reference phone (Galaxy Note 10+) unless a criterion says otherwise (ADR-025, R-21). Thresholds are proposals for the user to confirm.
+
+### 7-1 Platform base
+
+| Id | Criterion | Evidence |
+|---|---|---|
+| B1 | A CI job builds the arm64 release bundle from a clean checkout with `--locked` on every push to `main` and on any branch that touches `app/android`, `packages/mc_ffi/android` or `crates/mc-ffi`. It fails if the build fails. | CI run |
+| B2 | No S12 leftovers in the app: the probes and the tone generator are removed (or moved under `tools/` with a README), the SoundFont path and the cache folder come from `path_provider`, and `/proc/self/cmdline` is not read. | Review of the diff, `rg` for the removed names |
+| B3 | The release arm64 build is at most **40 MB** (24.7 MB today). | Size of the bundle, in the CI log |
+| B4 | The release key is read from environment variables or a file outside the repository. No key or password is committed. | Review, secret scan of the diff |
+| B5 | Desktop is unchanged: `cargo test --workspace --all-features --locked`, `cargo xtask fitness all`, and the Windows app's integration tests pass. | CI and local run |
+
+### 7-2 Audio on Android
+
+| Id | Criterion | Evidence |
+|---|---|---|
+| P1 | With the screen off for **10 minutes** after pressing Home, playback continues: the tick advances every 5 s, `lastError` stays null, and AudioFlinger shows 0 underruns for the app's track. The user also listens. | The S12 probe method (log with `advancing`, `dumpsys`), user's confirmation |
+| P2 | Audio focus: when another app starts playing, or a call arrives, our playback pauses (or ducks, as decided in section 8, C5); when focus returns it follows the same rule. A transient loss never leaves the engine stuck. | Manual steps with a second player app, recorded; a call if a SIM is available |
+| P3 | A route change (headset connected or disconnected) rebuilds the stream in under **150 ms**, with no crash, while the service runs in the background. | Log, as in S12 A8 |
+| P4 | The tuner panel shows the right message and a working "Open Settings" action for each state: not asked, denied, permanently denied. The text is per platform (no "Windows privacy settings" on Android). | Widget tests with a fake permission source; manual run on the phone |
+| P5 | Tuner accuracy with a **calibrated tone** at 82.41, 110.00, 146.83, 196.00, 246.94 and 329.63 Hz: median error at most **±2 cents** over 2 s of steady tone, as in ADR-029. The tone source and its reference (a reference tuner app, or a calibrated generator) are recorded. | Log with the six tones, the source named |
+| P6 | Tuner latency from the onset of a timed tone to a confident reading is at most **100 ms** (ADR-029), measured with the PC and phone clocks aligned by adb; the clock uncertainty (about ±20 ms) is stated. | Log and the offset |
+| P7 | Noise: in a quiet room with no instrument, **no pitch above the UI floor** is shown during 60 s. The floor or a level gate is chosen to meet this and P5. | Log count |
+
+### 7-3 Low latency
+
+| Id | Criterion | Evidence |
+|---|---|---|
+| L1 | An ADR is written and accepted before any code. It compares at least: a patched cpal, an own thin AAudio layer, and staying in shared mode (accepting the latency). It states the license of each (ADR-015) and any `unsafe` (ADR-042 style). | The ADR |
+| L2 | The output latency reported by the system for our stream is at most **60 ms** in a release build (225 to 245 ms in S12). | `dumpsys media.audio_flinger` and the AAudio log |
+| L3 | At that setting 10 minutes of playback show 0 underruns (as P1). If the low-latency mode cannot meet this on the reference phone, the ADR records the fallback and the user decides. | Probe log |
+| L4 | No fitness function is weakened, and no new dependency is outside the license allow-list. | `cargo xtask fitness all`, cargo-deny |
+
+### 7-4 Compact layouts and touch input
+
+| Id | Criterion | Evidence |
+|---|---|---|
+| U1 | In the compact class (under 600 dp wide) the app shows a bottom navigation with Tuner, Chords and fretboard, and Score. Playback controls and the track switch are reachable from Score. | Screenshots on the phone, in the report |
+| U2 | Widget tests render each screen at 360×800, 412×915 and 800×360 dp with **0 overflow errors** and with semantic labels on every control. The Windows layouts are unchanged (existing tests pass). | Tests |
+| U3 | Touch: a tap places the cursor on the TAB and on the notation staff; the fret pad enters fret, rest, dot and duration; undo and redo and delete are buttons. Every touch target is at least **48 dp**. | Widget tests, a manual run |
+| U4 | Quick-edit flow on the device, as an instrumented test like the desktop acceptance test M3: add notes, undo, redo, save, reopen. | `flutter test integration_test` on the phone |
+| U5 | Frame times on the phone, release or profile build, after 2 s of warm-up: scrolling the TYPICAL score's TAB and notation, p99 at most **16 ms** and no frame over **33 ms**; edit to frame p99 at most **33 ms** on TYPICAL. (Section 8, C2 lets the user relax the first number for a 60 Hz phone.) | The S4 method on the phone, numbers in `benchmarks/` |
+| U6 | The notation staff and the TAB paint in portrait and landscape without clipping the cursor, and a layout in landscape needs no horizontal overflow. | Screenshots |
+
+### 7-5 Files on Android
+
+| Id | Criterion | Evidence |
+|---|---|---|
+| F1 | Open a `.giproj` from the system picker (Downloads and a cloud provider). | Manual run, recorded |
+| F2 | Save and Save As work, by the choice made in section 8, C4. A failed write leaves the original file unchanged (the same property as the Windows atomic replace), tested by a forced failure. | Test with a failing sink |
+| F3 | After `adb shell am force-stop` during an edit, the next start offers recovery and restores the edit (autosave in the app's private folder). | Manual run, log |
+| F4 | Open typical in at most **500 ms** and large in at most **2 s** on the phone, save typical at most **300 ms** off the UI thread (the desktop budgets of S5). | Timed runs, numbers |
+| F5 | A file from an untrusted source (a corrupted or oversized `.giproj`) fails with a message and no crash. | Fixture tests through the picker path |
+
+### 7-6 Measurement and hardening
+
+| Id | Criterion | Evidence |
+|---|---|---|
+| H1 | The key criteria (P1, L2, U5, F4) are repeated on a **second device** if the user has one. If not, R-21 stays open and the exit report says so, as an evidence gap accepted by the user. | Report |
+| H2 | The app survives a process kill during playback, an orientation change, and a theme change without losing the document (recovery) or leaving the microphone open. | Manual runs, recorded |
+| H3 | Exit report: per criterion result, faults found and fixed, evidence gaps, effort (agent, user, calendar), R-12 review, and the list for Phase 7b (iOS or the next items). | `docs/roadmap/phase-7-exit-report.md` |
+
+## 5. Alternatives
+
+- **A larger first release (patterns, imports and exports, mixer).** Rejected: it adds weeks of UI and file work for features a phone user is least likely to need first. They stay in the roadmap, each with its own ADR.
+- **A smaller first release (tuner, chords and fretboard only).** Possible and cheaper (about 6 to 10 weeks), but it leaves TAB viewing and quick edit, which the roadmap names, for a second release. The user chooses in section 8, C1.
+- **Fixing the criteria slice by slice only.** Rejected for the items S12 left open, because they decide the scope (for example, file save) and the thresholds should not move after a result.
+
+## 6. Trade-offs
+
+Criteria for unmeasured items carry thresholds copied from the desktop budgets. They may be unrealistic on a phone, and the first measurement can show it. That is why C2 lets the user change a number before the result, not after. The calibrated tone for P5 and P6 needs a source the user must provide.
+
+## 7. Consequences
+
+- The Phase 7 entry in `implementation-phases.md` points to this ADR once it is accepted.
+- Each slice adds its criteria and result to this ADR, as ADR-041 does for Phase 6c, and the exit report is `docs/roadmap/phase-7-exit-report.md`.
+- 7-3 produces its own ADR (L1). 7-2 and 7-5 may need ADRs if they touch protected paths or add a dependency.
+- `app_platform` (file dialogs) becomes platform-aware. `file_selector` may not support save-as on Android, which is an assumption to verify at the start of 7-5.
+
+## 8. Choices for the user
+
+| Id | Choice | Proposal |
+|---|---|---|
+| C1 | The scope of section 2 | Keep it. The smaller option (tuner, chords, fretboard only) is the fallback if the estimate must drop. |
+| C2 | The thresholds of P5, P6, P7, L2, U5, F4 | Keep them as written. Allow U5 scroll p99 to be 33 ms if the user prefers, since the Note 10+ screen is 60 Hz and the budget is for desktop. |
+| C3 | Low latency | Decide in the 7-3 ADR, after 7-1. |
+| C4 | Save on Android | Save As through the system "create document" dialog, and Save overwrites the file the user opened when the system gives a persistable permission; otherwise Save writes a copy and says so. |
+| C5 | Audio focus behaviour | Pause on loss and stay paused (no automatic resume), because a practising player does not want playback to restart by itself. |
+| C6 | Orientation | Portrait and landscape both, landscape for the score view. |
+| C7 | Distribution in Phase 7 | Sideload APK or bundle only. Store listing, signing for the store and privacy forms are a later decision. |
+| C8 | A second device | The user says whether one is available for H1. |
+| C9 | A calibrated tone source for P5 and P6 | The user names one (a reference tuner app on a second phone, or a calibrated tone file and a good speaker). |
+| C10 | Minimum Android | API 26, as decided for S12. The target SDK follows the current Play requirement when distribution is decided. |
+
+## 9. Related fitness functions
+
+FF-01, FF-02 and FF-34 (new JNI code and any new dependency), FF-12 (bindings), FF-19 (trailers), FF-22 (public API), the cargo-deny checks, and the new Android CI job of B1.
+
+## 10. Reconsideration conditions
+
+The first measurement of frame times or of the foreground service shows that a criterion cannot be met on the reference phone; cpal or flutter_rust_bridge changes its Android support; or the user changes the scope in C1.
