@@ -2,7 +2,7 @@
 
 Status: Accepted (user, 2026-10-31, option A at the Phase 4 audio review)
 Date: 2026-10-31
-Extends: [ADR-022](ADR-022-unsafe-confined-to-generated-ffi.md). Extended by [ADR-042](ADR-042-android-context-jni-exception.md) (Proposed).
+Extends: [ADR-022](ADR-022-unsafe-confined-to-generated-ffi.md). Extended by [ADR-042](ADR-042-android-context-jni-exception.md) (Accepted 2026-11-30).
 Related documents: [ADR-007](ADR-007-audio-thread-isolation.md), [ADR-024](ADR-024-playback-rendering-conventions-and-rt-failures.md), [security-and-privacy.md](../security-and-privacy.md), [dependency-rules.md](../dependency-rules.md), [audio-dsp-architecture.md](../audio-dsp-architecture.md)
 
 ## Context

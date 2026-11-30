@@ -1,6 +1,6 @@
 # ADR-042 Unsafe exception for the Android context in mc-ffi
 
-Status: Proposed (written 2026-11-30 during spike S12; the decision is the user's). It takes effect only when the user accepts it and the branch `s12-android` is merged.
+Status: Accepted (user, 2026-11-30, after spike S12 played the test score on a Galaxy Note 10+). Written the same day.
 
 Date: 2026-11-30
 
