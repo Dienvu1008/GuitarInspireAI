@@ -2,7 +2,7 @@
 // S12 spike probe (Android, A4 and A5). Not part of the app: a separate entry point that
 // starts the audio engine, plays a score and prints numbers to the log (tag "S12").
 //
-//   flutter build apk --release -t lib/s12_probe.dart --dart-define=S12_SECONDS=60
+//   flutter build apk --release -t tool/android_probes/s12_probe.dart --dart-define=S12_SECONDS=60
 //
 // The score is read from the app's external files directory (pushed with adb), so the
 // probe needs no storage permission.
@@ -12,7 +12,7 @@ import 'dart:io';
 import 'package:core_bridge/core_bridge.dart';
 import 'package:flutter/material.dart';
 
-import 'src/soundfont.dart';
+import 'package:guitar_inspire/src/soundfont.dart';
 
 class _Lifecycle with WidgetsBindingObserver {
   @override

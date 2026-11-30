@@ -3,9 +3,8 @@
 // app: a separate entry point with large buttons, so the permission flow can be tried by
 // hand on the phone. Readings are also printed to the log (tag "S12T").
 //
-//   flutter build apk --release -t lib/s12_probe_tuner.dart
+//   flutter build apk --release -t tool/android_probes/s12_probe_tuner.dart
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:core_bridge/core_bridge.dart';
 import 'package:flutter/material.dart';
@@ -119,48 +118,6 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
     });
   }
 
-  /// A7 self-test: the phone plays pure tones from its speaker and the tuner listens
-  /// through its own microphone. Error is measured against the frequency that was played,
-  /// not against a string, so the tuning of the document does not matter.
-  Future<void> _selfTest() async {
-    if (_tuner == null) await _start();
-    final t = _tuner;
-    if (t == null) return;
-    setState(() => _message = 'self-test running');
-    for (final f in [82.41, 110.0, 146.83, 196.0, 246.94, 329.63]) {
-      final readings = <({int ms, double hz, double clarity})>[];
-      final wallAtCall = DateTime.now().millisecondsSinceEpoch;
-      final clock = Stopwatch()..start();
-      final started = _channel.invokeMethod<int>('playTone', {'hz': f, 'ms': 2500});
-      var last = -1;
-      while (clock.elapsedMilliseconds < 2600) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-        final r = t.reading(_track);
-        final u = r.updates.toInt();
-        if (r.hasPitch && u != last) {
-          readings.add((ms: clock.elapsedMilliseconds, hz: r.hz, clarity: r.clarity));
-        }
-        last = u;
-      }
-      final startedAt = (await started) ?? wallAtCall;
-      double cents(double hz) => 1200 * math.log(hz / f) / math.ln2;
-      // Steady state: the last 1.2 s of the 2.5 s tone.
-      final steady = [
-        for (final r in readings)
-          if (r.ms > 1300 && r.ms < 2500) cents(r.hz),
-      ]..sort();
-      final first = readings.where((r) => cents(r.hz).abs() <= 20).firstOrNull;
-      final median = steady.isEmpty ? double.nan : steady[steady.length ~/ 2];
-      final worst = steady.isEmpty ? double.nan : steady.map((c) => c.abs()).reduce(math.max);
-      _log('selftest f=$f readings=${readings.length} steadyN=${steady.length} '
-          'medianCents=${median.toStringAsFixed(2)} maxAbsCents=${worst.toStringAsFixed(2)} '
-          'firstWithin20CentsMs=${first?.ms} firstWithin20CentsFromToneStartMs=${first == null ? null : wallAtCall + first.ms - startedAt}');
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-    }
-    _log('selftest DONE');
-    if (mounted) setState(() => _message = 'self-test done (see the log)');
-  }
-
   void _stop() {
     _poll?.cancel();
     _poll = null;
@@ -197,7 +154,6 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
               await _channel.invokeMethod<void>('openAppSettings');
             }),
             button('4. Start tuner', () => unawaited(_start())),
-            button('6. Self-test (speaker to microphone)', () => unawaited(_selfTest())),
             button('5. Stop tuner', () {
               _stop();
               setState(() {

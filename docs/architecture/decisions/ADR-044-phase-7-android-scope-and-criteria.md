@@ -158,3 +158,22 @@ FF-01, FF-02 and FF-34 (new JNI code and any new dependency), FF-12 (bindings), 
 ## 10. Reconsideration conditions
 
 The first measurement of frame times or of the foreground service shows that a criterion cannot be met on the reference phone; cpal or flutter_rust_bridge changes its Android support; or the user changes the scope in C1.
+
+## 11. Slice results
+
+### 11.1 Slice 7-1 (platform base), 2026-11-30
+Clarifications made when the slice started (the user's rule: a short addition, not a lowered threshold):
+- B1 builds the **release APK** (arm64), which is what B3 measures. The Play bundle (AAB) is built when distribution is decided (C7).
+- B2: the probes are moved to `app/tool/android_probes/` with a README (they are the method for P1 and for the S12 numbers), not deleted. The tone generator and the speaker self-test are deleted, because that test was not a valid source.
+
+| Id | Result | Evidence |
+|---|---|---|
+| B1 | Met | Job `android` in `.github/workflows/ci.yml` ran on the branch (CI #147, all five jobs green, all eight steps of `android` green). It runs on every push to `main`, and on a branch or pull request only when the diff touches `app/android/`, `packages/mc_ffi/`, `crates/mc-ffi/` or `ci.yml`. The skip path was reviewed, not exercised. |
+| B2 | Met | Probes moved, `playTone` and the self-test removed from `MainActivity.kt` and the tuner probe, `/proc/self/cmdline` no longer read. The SoundFont cache folder comes from `applicationCacheDirectory()` (`path_provider`, in `app_platform`). On the phone the moved probe played the TYPICAL score from `/data/user/0/<package>/cache/GuitarSteel.sf2` (tick advancing, `lastError` null). |
+| B3 | Met | Release arm64 APK of the real app: 29 106 072 bytes (27.8 MiB), limit 40 MiB. The CI step enforces the limit and passed; the CI size is not in the public API, so the local figure is the one recorded. |
+| B4 | Met | `build.gradle.kts` reads `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`; without all four it signs with the debug key and prints a warning. No key or password is in the repository (`*.jks` and `*.keystore` are in `app/android/.gitignore`; a search of the tracked files found none). Decoding a keystore secret into a file is left for C7. |
+| B5 | Met | `cargo xtask fitness all` and `cargo fmt --check` pass; 61 Dart tests of `app` pass; `dart analyze --fatal-infos` is clean for `app` and `app_platform`. In CI the Windows integration tests (M3) passed in the `bridge` job. The Rust code is unchanged in this slice. |
+
+Effort (a record, not a check): agent time about 30 min (from the merge of this ADR at 18:38 to 19:05, including one CI wait of about 10 min); the user's time was not needed. Calendar time: the same day.
+
+Faults and findings in 7-1: none new. The release APK of the real app is 4.4 MiB larger than the S12 probe APK (24.7 to 29.1 MB) because it carries the whole editor.

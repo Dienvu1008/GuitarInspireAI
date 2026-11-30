@@ -9,6 +9,11 @@ abstract interface class AppPaths {
   Future<String> recoveryDirectory();
 }
 
+/// The application's private cache folder (path_provider). It exists on every platform
+/// the app runs on; Android has no usable `Directory.systemTemp`.
+Future<String> applicationCacheDirectory() async =>
+    (await getApplicationCacheDirectory()).path;
+
 final class SystemAppPaths implements AppPaths {
   const SystemAppPaths();
 

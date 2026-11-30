@@ -185,3 +185,64 @@ jobs:
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libxml2-utils
       - name: Validate the exports (ADR-033 E1)
         run: bash tools/musicxml-schema/validate.sh
+  android:
+    # ADR-044 B1, B3 and B4: the arm64 release APK builds from a clean checkout with the
+    # lock file, and stays under 40 MiB. It runs on every push to main and on any branch or
+    # pull request that touches the Android project, the plugin or mc-ffi. The key comes from
+    # secrets only; without them the build is signed with the debug key (never distributed).
+    # Decoding a keystore secret into a file is added when distribution is decided (ADR-044 C7).
+    runs-on: ubuntu-24.04
+    env:
+      FLUTTER_VERSION: 3.47.2
+      APK_LIMIT_BYTES: 41943040
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Decide whether this push needs an Android build
+        id: scope
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base="${PR_BASE:-$PUSH_BEFORE}"
+          run=false
+          if [ "$GITHUB_REF" = "refs/heads/main" ] || [ -z "$base" ] || [ -z "${base//0/}" ]; then
+            run=true
+          elif ! changed=$(git diff --name-only "$base" HEAD 2>/dev/null); then
+            run=true
+          elif echo "$changed" | grep -qE '^(app/android/|packages/mc_ffi/|crates/mc-ffi/|\.github/workflows/ci\.yml)'; then
+            run=true
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - name: Install pinned Rust toolchain
+        if: steps.scope.outputs.run == 'true'
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Install Flutter (pinned tag)
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Accept the Android SDK licenses (Gradle installs the NDK it needs)
+        if: steps.scope.outputs.run == 'true'
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build the arm64 release APK (cargokit compiles crates/mc-ffi for Android)
+        if: steps.scope.outputs.run == 'true'
+        working-directory: app
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ secrets.ANDROID_KEYSTORE_FILE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter pub get
+          flutter build apk --release --target-platform android-arm64
+      - name: Size budget (B3)
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          size=$(stat -c %s app/build/app/outputs/flutter-apk/app-release.apk)
+          echo "release arm64 APK: $size bytes (limit $APK_LIMIT_BYTES)"
+          if [ "$size" -gt "$APK_LIMIT_BYTES" ]; then
+            echo "::error::the release APK is over the 40 MiB budget (ADR-044 B3)"
+            exit 1
+          fi

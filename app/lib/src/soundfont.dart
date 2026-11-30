@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:app_platform/app_platform.dart' show applicationCacheDirectory;
 import 'package:flutter/services.dart' show rootBundle;
 
 /// Locates the bundled SoundFont for playback (ADR-026, slice 4c).
@@ -33,7 +34,7 @@ const String _androidAsset = 'assets/soundfonts/GuitarSteel.sf2';
 /// differs from the asset (an updated build).
 Future<String?> _androidSoundFontPath() async {
   final data = await rootBundle.load(_androidAsset);
-  final file = File('${_androidCacheDir()}/$soundFontFileName');
+  final file = File('${await applicationCacheDirectory()}/$soundFontFileName');
   if (!file.existsSync() || file.lengthSync() != data.lengthInBytes) {
     await file.writeAsBytes(
       data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
@@ -41,13 +42,4 @@ Future<String?> _androidSoundFontPath() async {
     );
   }
   return file.path;
-}
-/// The app's private cache directory. Directory.systemTemp is / on Android because
-/// Flutter sets no TMPDIR. The package name comes from /proc/self/cmdline, so no plugin
-/// is needed for the spike. A platform channel or path_provider replaces this in Phase 7.
-String _androidCacheDir() {
-  final cmdline = File('/proc/self/cmdline').readAsBytesSync();
-  final end = cmdline.indexOf(0);
-  final name = String.fromCharCodes(end < 0 ? cmdline : cmdline.sublist(0, end));
-  return '/data/user/0/$name/cache';
 }
