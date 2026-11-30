@@ -2,7 +2,7 @@
 
 Purpose: Entry gate of Phase 7 ([technical-spikes.md](../../docs/research/technical-spikes.md) S12). Show, before any Phase 7 code, that the Rust core, the frb bridge, audio playback and the tuner run on an Android device, and measure what they cost there. The answers feed the Phase 7 ADR with its acceptance criteria fixed first.
 
-Status: **Draft plan, waiting for the user's approval.** The criteria below are proposed. Nothing has been built. Thresholds are fixed by the user before the spike runs and are not changed to match a result.
+Status: **Plan in progress.** The user answered the questions of section 3 on 2026-11-30 (device, toolchain install, API 26) and asked to proceed. The criteria A1 to A9 are not yet confirmed one by one; the user may still change them before the results are judged. Thresholds are fixed by the user before the spike runs and are not changed to match a result.
 
 Related: [technical-spikes.md](../../docs/research/technical-spikes.md) (S12), [ADR-004](../../docs/architecture/decisions/ADR-004-flutter-desktop-first.md), [ADR-005](../../docs/architecture/decisions/ADR-005-dart-rust-interop-frb.md), [ADR-007](../../docs/architecture/decisions/ADR-007-audio-thread-isolation.md), [ADR-022](../../docs/architecture/decisions/ADR-022-unsafe-confined-to-generated-ffi.md), [ADR-025](../../docs/architecture/decisions/ADR-025-single-machine-evidence-accepted.md), [performance-requirements.md](../../docs/architecture/performance-requirements.md), [cross-platform-ui.md](../../docs/architecture/cross-platform-ui.md), risks R-12 and R-21.
 
@@ -23,11 +23,11 @@ Related: [technical-spikes.md](../../docs/research/technical-spikes.md) (S12), [
 - This machine has Flutter 3.47.2 and no Android toolchain: no `ANDROID_HOME`, no `adb`, no Android Rust target, no `cargo-ndk`.
 - Performance budgets that apply on mobile (Moderate class, "Desktop and mobile"): playback start under 100 ms, zero underruns in 10 minutes, tuner latency at most about 100 ms, tuner accuracy within 2 cents.
 
-## 3. Open questions for the user
+## 3. Questions for the user (answered 2026-11-30)
 
-1. **Which Android device?** Model, Android version, and whether it is physical. A physical device is needed for the latency and microphone criteria (A5 to A8). An emulator can only run A1 to A4.
-2. Is the Android SDK (Android Studio, command-line tools, NDK) allowed to be installed on this machine? About 5 to 10 GB, outside the repository.
-3. Minimum Android version: API 26 (AAudio, from the audio architecture) is the proposed floor. Confirm or change it.
+1. **Which Android device?** Answer: a physical Samsung Galaxy Note 10+ (the reference device). Model, Android version and chipset are recorded at the first run. A physical device is needed for the latency and microphone criteria (A5 to A8). An emulator can only run A1 to A4.
+2. Is the Android SDK allowed on this machine? Answer: yes. Android Studio, SDK 31 to 37 and NDK 28.2.13676358 and 30.0.16138531 were already installed.
+3. Minimum Android version: API 26 (AAudio). Answer: agreed.
 
 ## 4. Proposed criteria
 
@@ -67,3 +67,10 @@ Not in S12: the compact UI, touch editing, iOS, store packaging, signing and the
 - No scope growth. Items found outside the criteria go to the report as recommendations.
 - Spike code lives on a branch `s12-android` and is merged only if the user decides to keep it.
 - Agent time, the user's time (device checks) and calendar time are recorded separately, as in Phase 6c.
+
+## 7. Progress log
+
+### 2026-11-30: toolchain and first build (step 1, part of step 2)
+- Installed or confirmed: Android SDK licenses accepted, NDK 28.2.13676358 (used), Rust targets `aarch64-linux-android` and `x86_64-linux-android` (added with `rustup target add`, not yet in `rust-toolchain.toml`), `cargo-ndk` 4.1.2.
+- `cargo ndk -t arm64-v8a --platform 26 build -p mc-ffi --release --locked` **succeeded on the first run** (1 min 9 s): `libmc_ffi.so`, 9.3 MB, with cpal's Android backend, no source change and no lockfile change. This is the build half of A1. The other half (desktop builds and fitness functions unchanged) is checked when the branch changes code.
+- `adb devices` lists no device yet: the Note 10+ is not connected or USB debugging is off. A2 and later need it.
