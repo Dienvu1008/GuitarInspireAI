@@ -1,6 +1,6 @@
 # ADR-044 Phase 7 (Android): scope of the first mobile release, slices and acceptance criteria
 
-Status: Proposed (written 2026-11-30 after spike S12; the scope, the thresholds and the choices in section 8 are the user's to confirm or change). Criteria are fixed here before any Phase 7 code, and are not lowered to match a result.
+Status: Accepted (user, 2026-11-30, with the decisions of section 8 and two accepted evidence gaps: P5 and P6, and a second device). Written the same day after spike S12. Criteria are fixed here before any Phase 7 code, and are not lowered to match a result.
 
 Date: 2026-11-30
 
@@ -77,9 +77,9 @@ All evidence comes from the reference phone (Galaxy Note 10+) unless a criterion
 | P2 | Audio focus: when another app starts playing, or a call arrives, our playback pauses (or ducks, as decided in section 8, C5); when focus returns it follows the same rule. A transient loss never leaves the engine stuck. | Manual steps with a second player app, recorded; a call if a SIM is available |
 | P3 | A route change (headset connected or disconnected) rebuilds the stream in under **150 ms**, with no crash, while the service runs in the background. | Log, as in S12 A8 |
 | P4 | The tuner panel shows the right message and a working "Open Settings" action for each state: not asked, denied, permanently denied. The text is per platform (no "Windows privacy settings" on Android). | Widget tests with a fake permission source; manual run on the phone |
-| P5 | Tuner accuracy with a **calibrated tone** at 82.41, 110.00, 146.83, 196.00, 246.94 and 329.63 Hz: median error at most **±2 cents** over 2 s of steady tone, as in ADR-029. The tone source and its reference (a reference tuner app, or a calibrated generator) are recorded. | Log with the six tones, the source named |
-| P6 | Tuner latency from the onset of a timed tone to a confident reading is at most **100 ms** (ADR-029), measured with the PC and phone clocks aligned by adb; the clock uncertainty (about ±20 ms) is stated. | Log and the offset |
-| P7 | Noise: in a quiet room with no instrument, **no pitch above the UI floor** is shown during 60 s. The floor or a level gate is chosen to meet this and P5. | Log count |
+| P5 | **Accepted gap (user, 2026-11-30): not checked in Phase 7; to be reopened later.** Tuner accuracy with a **calibrated tone** at 82.41, 110.00, 146.83, 196.00, 246.94 and 329.63 Hz: median error at most **±2 cents** over 2 s of steady tone, as in ADR-029. The tone source and its reference (a reference tuner app, or a calibrated generator) are recorded. | Log with the six tones, the source named |
+| P6 | **Accepted gap (same decision).** Tuner latency from the onset of a timed tone to a confident reading is at most **100 ms** (ADR-029), measured with the PC and phone clocks aligned by adb; the clock uncertainty (about ±20 ms) is stated. | Log and the offset |
+| P7 | Noise (needs no tone source): in a quiet room with no instrument, **no pitch above the UI floor** is shown during 60 s. The floor or a level gate is chosen to meet this and P5. | Log count |
 
 ### 7-3 Low latency
 
@@ -98,7 +98,7 @@ All evidence comes from the reference phone (Galaxy Note 10+) unless a criterion
 | U2 | Widget tests render each screen at 360×800, 412×915 and 800×360 dp with **0 overflow errors** and with semantic labels on every control. The Windows layouts are unchanged (existing tests pass). | Tests |
 | U3 | Touch: a tap places the cursor on the TAB and on the notation staff; the fret pad enters fret, rest, dot and duration; undo and redo and delete are buttons. Every touch target is at least **48 dp**. | Widget tests, a manual run |
 | U4 | Quick-edit flow on the device, as an instrumented test like the desktop acceptance test M3: add notes, undo, redo, save, reopen. | `flutter test integration_test` on the phone |
-| U5 | Frame times on the phone, release or profile build, after 2 s of warm-up: scrolling the TYPICAL score's TAB and notation, p99 at most **16 ms** and no frame over **33 ms**; edit to frame p99 at most **33 ms** on TYPICAL. (Section 8, C2 lets the user relax the first number for a 60 Hz phone.) | The S4 method on the phone, numbers in `benchmarks/` |
+| U5 | Frame times on the phone, release or profile build, after 2 s of warm-up: scrolling the TYPICAL score's TAB and notation, **p99 at most 33 ms** and no frame over **66 ms**; edit to frame p99 at most 33 ms on TYPICAL. The desktop figure (p99 16 ms, no frame over 33 ms) is measured and reported as a target, not a pass or fail. (User, 2026-11-30, C2: the scroll budget is relaxed for a 60 Hz phone; the 66 ms limit for a single frame is the agent's reading of that relaxation and is for the user to correct.) | The S4 method on the phone, numbers in `benchmarks/` |
 | U6 | The notation staff and the TAB paint in portrait and landscape without clipping the cursor, and a layout in landscape needs no horizontal overflow. | Screenshots |
 
 ### 7-5 Files on Android
@@ -115,7 +115,7 @@ All evidence comes from the reference phone (Galaxy Note 10+) unless a criterion
 
 | Id | Criterion | Evidence |
 |---|---|---|
-| H1 | The key criteria (P1, L2, U5, F4) are repeated on a **second device** if the user has one. If not, R-21 stays open and the exit report says so, as an evidence gap accepted by the user. | Report |
+| H1 | **Accepted gap (user, 2026-11-30: no second device).** The key criteria (P1, L2, U5, F4) would be repeated on a second device. R-21 stays open, and the exit report says so. | Report |
 | H2 | The app survives a process kill during playback, an orientation change, and a theme change without losing the document (recovery) or leaving the microphone open. | Manual runs, recorded |
 | H3 | Exit report: per criterion result, faults found and fixed, evidence gaps, effort (agent, user, calendar), R-12 review, and the list for Phase 7b (iOS or the next items). | `docs/roadmap/phase-7-exit-report.md` |
 
@@ -136,20 +136,20 @@ Criteria for unmeasured items carry thresholds copied from the desktop budgets. 
 - 7-3 produces its own ADR (L1). 7-2 and 7-5 may need ADRs if they touch protected paths or add a dependency.
 - `app_platform` (file dialogs) becomes platform-aware. `file_selector` may not support save-as on Android, which is an assumption to verify at the start of 7-5.
 
-## 8. Choices for the user
+## 8. Choices and decisions (user, 2026-11-30)
 
-| Id | Choice | Proposal |
+| Id | Choice | Decision |
 |---|---|---|
-| C1 | The scope of section 2 | Keep it. The smaller option (tuner, chords, fretboard only) is the fallback if the estimate must drop. |
-| C2 | The thresholds of P5, P6, P7, L2, U5, F4 | Keep them as written. Allow U5 scroll p99 to be 33 ms if the user prefers, since the Note 10+ screen is 60 Hz and the budget is for desktop. |
-| C3 | Low latency | Decide in the 7-3 ADR, after 7-1. |
-| C4 | Save on Android | Save As through the system "create document" dialog, and Save overwrites the file the user opened when the system gives a persistable permission; otherwise Save writes a copy and says so. |
-| C5 | Audio focus behaviour | Pause on loss and stay paused (no automatic resume), because a practising player does not want playback to restart by itself. |
-| C6 | Orientation | Portrait and landscape both, landscape for the score view. |
-| C7 | Distribution in Phase 7 | Sideload APK or bundle only. Store listing, signing for the store and privacy forms are a later decision. |
-| C8 | A second device | The user says whether one is available for H1. |
-| C9 | A calibrated tone source for P5 and P6 | The user names one (a reference tuner app on a second phone, or a calibrated tone file and a good speaker). |
-| C10 | Minimum Android | API 26, as decided for S12. The target SDK follows the current Play requirement when distribution is decided. |
+| C1 | The scope of section 2 | **Kept as written (user).** The smaller option stays a fallback if the estimate must drop. |
+| C2 | The thresholds of P5, P6, P7, L2, U5, F4 | **Kept as written, and U5 relaxed as proposed (user):** scroll p99 at most 33 ms. |
+| C3 | Low latency | Decide in the 7-3 ADR, after 7-1. (Not asked again; the proposal stands.) |
+| C4 | Save on Android | **As proposed (user):** Save As through the system "create document" dialog, and Save overwrites the file the user opened when the system gives a persistable permission; otherwise Save writes a copy and says so. |
+| C5 | Audio focus behaviour | **As proposed (user):** pause on loss and stay paused (no automatic resume), because a practising player does not want playback to restart by itself. |
+| C6 | Orientation | Portrait and landscape both, landscape for the score view. (Not asked again; the proposal stands unless the user changes it.) |
+| C7 | Distribution in Phase 7 | (Proposal stands.) Sideload APK or bundle only. Store listing, signing for the store and privacy forms are a later decision. |
+| C8 | A second device | **None available (user).** H1 is an accepted evidence gap; R-21 stays open. |
+| C9 | A calibrated tone source for P5 and P6 | **None available (user).** P5 and P6 are accepted gaps, to be reopened when a source exists (a reference tuner app on a second phone, or a calibrated tone and a good speaker). Until then the evidence is the real-guitar run of S12 (six strings on the right string, no octave error) and P7. |
+| C10 | Minimum Android | (Proposal stands.) API 26, as decided for S12. The target SDK follows the current Play requirement when distribution is decided. |
 
 ## 9. Related fitness functions
 

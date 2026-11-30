@@ -167,7 +167,7 @@ Common testing: golden files, fuzzing for importers, format fixtures appended (f
 
 - Objective: Mobile tools (tuner, chord finder, fretboard, TAB viewing and quick edit).
 - Scope decision (user, 2026-11-30): **Phase 7 is Android only.** iOS waits until the user has a device and the other phases are done; it needs its own S12 half and an estimate.
-- Scope, slices and acceptance criteria: [ADR-044](../architecture/decisions/ADR-044-phase-7-android-scope-and-criteria.md) (Proposed, waiting for the user).
+- Scope, slices and acceptance criteria: [ADR-044](../architecture/decisions/ADR-044-phase-7-android-scope-and-criteria.md) (Accepted by the user on 2026-11-30, with P5, P6 and H1 as accepted evidence gaps).
 - Entry gate: S12. The Android half was executed on 2026-11-30 and reported in [spikes/s12-android/README.md](../../spikes/s12-android/README.md) section 8, with a proposal to go ahead under four conditions and an estimate of 11 to 22 FTE weeks for Android (the earlier plan said 4 to 8 weeks for both platforms). **The user decided Go and adopted the new range on 2026-11-30.** Prerequisites: compact layouts designed; touch input; the Android items listed in that report. Risks: audio latency, background playback and packaging (R-12). Complexity: Medium to high.
 
 ## Phase 8: Vocal analysis (deterministic)
