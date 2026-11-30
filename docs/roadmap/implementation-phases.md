@@ -22,7 +22,7 @@ All estimates are FTE weeks for one developer. Research items are timeboxed and 
 | 6b | Multi-track polish, MusicXML export | 3 to 5 | Engineering |
 | 6c | Standard notation and PDF | 8 to 16 [high uncertainty] after S11 | Engineering with research |
 | 6d | Guitar Pro import | 3 to 6 after S10 | Engineering with format risk |
-| 7 | Android, then iOS | 4 to 8 after S12 | Engineering |
+| 7 | Android (iOS later) | 4 to 8 planned; S12 (Android) suggests 11 to 22 for Android alone | Engineering |
 | 8 | Vocal analysis (deterministic DSP) | 4 to 6 | Engineering |
 | 9 | MIR and ML candidates | Timeboxed research, 2 to 4 per feature before commit | Research |
 | 10 | AI arrangement | Timeboxed research | Research |
@@ -166,7 +166,8 @@ Common testing: golden files, fuzzing for importers, format fixtures appended (f
 ## Phase 7: Mobile (Android, then iOS)
 
 - Objective: Mobile tools (tuner, chord finder, fretboard, TAB viewing and quick edit).
-- Entry gate: S12. Prerequisites: compact layouts designed; touch input. Risks: audio latency and packaging (R-12). Complexity: Medium to high.
+- Scope decision (user, 2026-11-30): **Phase 7 is Android only.** iOS waits until the user has a device and the other phases are done; it needs its own S12 half and an estimate.
+- Entry gate: S12. The Android half was executed on 2026-11-30 and reported in [spikes/s12-android/README.md](../../spikes/s12-android/README.md) section 8, with a proposal to go ahead under four conditions and an estimate of 11 to 22 FTE weeks for Android (the earlier plan said 4 to 8 weeks for both platforms; the user decides whether to adopt the new range). Prerequisites: compact layouts designed; touch input; the Android items listed in that report. Risks: audio latency, background playback and packaging (R-12). Complexity: Medium to high.
 
 ## Phase 8: Vocal analysis (deterministic)
 

@@ -1,7 +1,7 @@
 # Technical Spikes
 
 Purpose: Define the proof-of-concept experiments (S1 to S12) that answer questions documentation cannot, with question, timebox, success criteria and the phase gate each one unblocks.
-Status: S1, S2, S4, S5 and S7 executed in M0 (results below). S3 executed in Phase 5 (synthetic and latency measured; real-guitar pending; see ADR-029). S10 executed in Phase 6d for GP3 to GP5 (see ADR-036). S11 executed for Phase 6c (results below; decision pending user approval). S6, S8, S9 and S12 not started.
+Status: S1, S2, S4, S5 and S7 executed in M0 (results below). S3 executed in Phase 5 (synthetic and latency measured; real-guitar pending; see ADR-029). S10 executed in Phase 6d for GP3 to GP5 (see ADR-036). S11 executed for Phase 6c (results below; decision pending user approval). S12 executed for Android only on 2026-11-30 (Galaxy Note 10+; see [spikes/s12-android/README.md](../../spikes/s12-android/README.md) section 8); its iOS half is not started because no iOS device exists. S6, S8 and S9 not started.
 Related documents: [implementation-phases.md](../roadmap/implementation-phases.md), [dependency-map.md](../roadmap/dependency-map.md), [technology-evaluation.md](technology-evaluation.md), [audio-dsp-architecture.md](../architecture/audio-dsp-architecture.md), [risk-register.md](../roadmap/risk-register.md).
 
 Rules:
@@ -26,7 +26,7 @@ Rules:
 | S9 | Source separation (Demucs class) on desktop CPU and GPU; weights license | 4 | Time per minute of audio, memory, quality on a test set; license decision | Phase 9 |
 | S10 | Guitar Pro import: GP3 to GP5 and GP7 structure, legal and format risks, effort estimate | 3 | Parse fixture files of each version into a test model; risk note | Phase 6d entry |
 | S11 | Standard notation engraving: own engine vs Verovio (LGPL-3.0 [To verify]) vs alternatives | 4 | Quality comparison on sample scores; licensing and linking plan; effort estimate | Phase 6c entry |
-| S12 | Android and iOS: frb packaging, cpal AAudio and CoreAudio latency, AVAudioSession handling | 4 | Tuner and playback run on one Android and one iOS device; latency measured | Phase 7 entry |
+| S12 | Android and iOS: frb packaging, cpal AAudio and CoreAudio latency, AVAudioSession handling. **Split by the user on 2026-11-30: Android now (done, see its README), iOS when a device exists.** | 4 | Tuner and playback run on one Android and one iOS device; latency measured | Phase 7 entry |
 
 ## Phase 0 budget reconciliation
 
