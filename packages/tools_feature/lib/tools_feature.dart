@@ -19,7 +19,9 @@ export 'src/tuner_controller.dart'
     show
         TunerController,
         TunerState,
+        tunerClarityFloorProvider,
         tunerFactoryProvider,
+        tunerOpenSettingsProvider,
         tunerProvider,
         tunerTrackProvider;
 export 'src/tuner_view.dart' show TunerView;

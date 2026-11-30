@@ -87,45 +87,49 @@ class _ShellState extends ConsumerState<Shell> {
         autofocus: true,
         onKeyEvent: (_, event) => _keys.handleKey(event),
         child: Scaffold(
-          body: Column(
-            children: [
-              _MenuBar(shortcuts: shortcuts, keys: _keys),
-              const Divider(height: 1),
-              if (ref.watch(playbackAvailableProvider)) ...[
-                TransportBar(cursorMasterBar: s.cursor.bar),
+          // The status and navigation bars cover the menu bar on Android (edge to edge);
+          // the insets are zero on desktop.
+          body: SafeArea(
+            child: Column(
+              children: [
+                _MenuBar(shortcuts: shortcuts, keys: _keys),
                 const Divider(height: 1),
-              ],
-              Expanded(
-                child: Row(
-                  children: [
-                    const SizedBox(width: 220, child: TrackList()),
-                    const VerticalDivider(width: 1),
-                    const Expanded(child: TabView()),
-                    const VerticalDivider(width: 1),
-                    if (ref.watch(playbackAvailableProvider) &&
-                        ref.watch(mixerVisibleProvider)) ...[
-                      const SizedBox(
-                        key: ValueKey('mixer-panel'),
-                        width: 280,
-                        child: MixerPanel(),
-                      ),
+                if (ref.watch(playbackAvailableProvider)) ...[
+                  TransportBar(cursorMasterBar: s.cursor.bar),
+                  const Divider(height: 1),
+                ],
+                Expanded(
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 220, child: TrackList()),
                       const VerticalDivider(width: 1),
-                    ],
-                    if (ref.watch(tunerVisibleProvider)) ...[
-                      const SizedBox(width: 240, child: TunerView()),
+                      const Expanded(child: TabView()),
                       const VerticalDivider(width: 1),
+                      if (ref.watch(playbackAvailableProvider) &&
+                          ref.watch(mixerVisibleProvider)) ...[
+                        const SizedBox(
+                          key: ValueKey('mixer-panel'),
+                          width: 280,
+                          child: MixerPanel(),
+                        ),
+                        const VerticalDivider(width: 1),
+                      ],
+                      if (ref.watch(tunerVisibleProvider)) ...[
+                        const SizedBox(width: 240, child: TunerView()),
+                        const VerticalDivider(width: 1),
+                      ],
+                      if (ref.watch(chordVisibleProvider)) ...[
+                        const SizedBox(width: 280, child: ChordFinderView()),
+                        const VerticalDivider(width: 1),
+                      ],
+                      const SizedBox(width: 220, child: Inspector()),
                     ],
-                    if (ref.watch(chordVisibleProvider)) ...[
-                      const SizedBox(width: 280, child: ChordFinderView()),
-                      const VerticalDivider(width: 1),
-                    ],
-                    const SizedBox(width: 220, child: Inspector()),
-                  ],
+                  ),
                 ),
-              ),
-              const Divider(height: 1),
-              _StatusBar(state: s),
-            ],
+                const Divider(height: 1),
+                _StatusBar(state: s),
+              ],
+            ),
           ),
         ),
       ),

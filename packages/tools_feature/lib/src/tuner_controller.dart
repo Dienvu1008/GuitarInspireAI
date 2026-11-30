@@ -17,6 +17,20 @@ final tunerTrackProvider = Provider<int>(
   (ref) => throw UnimplementedError('override tunerTrackProvider'),
 );
 
+/// The confidence a reading needs before the panel shows it. The default is the shared
+/// floor (`TunerDisplay.clarityFloor`). A phone microphone hears more room noise, so the
+/// app can override it with a higher value on that platform (ADR-044 P7).
+final tunerClarityFloorProvider = Provider<double>(
+  (ref) => TunerDisplay.clarityFloor,
+);
+
+/// What to do when the microphone is blocked by the system: the app opens the system
+/// settings page of the app. `null` (the default) shows the message without a button.
+/// The platform code lives in the app, not here (FF-05, FF-08).
+final tunerOpenSettingsProvider = Provider<Future<void> Function()?>(
+  (ref) => null,
+);
+
 /// What the tuner view shows. All derived from the latest core reading plus the UI
 /// gates; no musical rule here (GR-05).
 final class TunerState {
@@ -28,6 +42,7 @@ final class TunerState {
     required this.string,
     required this.cents,
     this.message,
+    this.blocked = false,
   });
 
   const TunerState.off()
@@ -37,7 +52,8 @@ final class TunerState {
       clarity = 0,
       string = 0,
       cents = 0,
-      message = null;
+      message = null,
+      blocked = false;
 
   /// True while the microphone is open.
   final bool listening;
@@ -56,6 +72,10 @@ final class TunerState {
   /// Error or status message (no microphone, permission denied, device lost).
   final String? message;
 
+  /// True when the message is about a microphone the system has blocked, so the view may
+  /// offer to open the system settings.
+  final bool blocked;
+
   bool get inTune => hasPitch && TunerDisplay.inTune(cents);
 
   TunerState copyWith({
@@ -66,6 +86,7 @@ final class TunerState {
     int? string,
     double? cents,
     String? message,
+    bool? blocked,
     bool clearMessage = false,
   }) => TunerState(
     listening: listening ?? this.listening,
@@ -75,6 +96,7 @@ final class TunerState {
     string: string ?? this.string,
     cents: cents ?? this.cents,
     message: clearMessage ? null : (message ?? this.message),
+    blocked: clearMessage ? false : (blocked ?? this.blocked),
   );
 }
 
@@ -115,7 +137,10 @@ final class TunerController extends Notifier<TunerState> {
       state = state.copyWith(listening: true, clearMessage: true);
       _poll = Timer.periodic(pollInterval, (_) => _tick());
     } on ApiError catch (e) {
-      state = const TunerState.off().copyWith(message: _friendly(e));
+      state = const TunerState.off().copyWith(
+        message: _friendly(e),
+        blocked: e.rule == 'tuner-permission',
+      );
     }
   }
 
@@ -140,7 +165,8 @@ final class TunerController extends Notifier<TunerState> {
     }
     final track = ref.read(tunerTrackProvider);
     final r = service.reading(track);
-    final confident = r.hasPitch && r.clarity >= TunerDisplay.clarityFloor;
+    final floor = ref.read(tunerClarityFloorProvider);
+    final confident = r.hasPitch && r.clarity >= floor;
     state = state.copyWith(
       listening: true,
       hasPitch: confident,
@@ -155,7 +181,7 @@ final class TunerController extends Notifier<TunerState> {
   String _friendly(ApiError e) => switch (e.rule) {
     'tuner-no-device' => 'No microphone found. Connect one to use the tuner.',
     'tuner-permission' =>
-      'Microphone access is blocked. Allow it in Windows privacy settings.',
+      'Microphone access is blocked. Allow it in the system privacy settings.',
     _ => 'The tuner could not start: ${e.message}',
   };
 }

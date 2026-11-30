@@ -23,6 +23,36 @@ class MainActivity : FlutterActivity() {
     // S12 A6: the microphone permission, as one small channel (Phase 7 decides the final form).
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Playback session (ADR-044 7-2): Dart reports play and stop; this side keeps the
+        // process in the foreground, holds audio focus, and reports focus loss and the
+        // notification's Stop button back.
+        val audio = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AUDIO_CHANNEL)
+        AudioBridge.send = { event -> audio.invokeMethod(event, null) }
+        audio.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "playbackStarted" -> {
+                    var granted = AudioBridge.requestFocus(this)
+                    if (granted) {
+                        try {
+                            PlaybackService.start(this)
+                        } catch (e: IllegalStateException) {
+                            // Android 12 and later refuse to start a foreground service while the
+                            // app is in the background (ForegroundServiceStartNotAllowedException).
+                            // Without the service the process would be frozen soon after, so the
+                            // start is refused; Dart stops the engine, as for refused focus.
+                            AudioBridge.abandonFocus(this)
+                            granted = false
+                        }
+                    }
+                    result.success(granted)
+                }
+                "playbackStopped" -> {
+                    PlaybackService.stop(this)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -63,6 +93,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onDestroy() {
+        if (isFinishing) AudioBridge.send = null
+        super.onDestroy()
+    }
+
     private fun prefs() =
  getSharedPreferences("permissions", MODE_PRIVATE)
 
@@ -80,6 +115,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val CHANNEL = "guitarinspire/permissions"
+        const val AUDIO_CHANNEL = "guitarinspire/audio"
         const val REQUEST_MIC = 4201
         const val KEY_ASKED = "mic_asked"
     }

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:playback_feature/playback_feature.dart';
 import 'package:tools_feature/tools_feature.dart';
 
+import 'android_audio.dart';
+
 /// Whether the audio engine started (an output device was found). The transport bar is
 /// shown only when true; MIDI import/export work regardless.
 final playbackAvailableProvider = Provider<bool>((ref) => false);
@@ -88,11 +90,25 @@ List<Override> playbackOverrides(PlaybackFactory? factory, MidiService midi) => 
 /// engine (no output device). The factory binds to the current document; the referenced
 /// track follows the editor's active track (T8), so retuning or switching tracks changes
 /// the reading with no restart.
-List<Override> tunerOverrides() => [
+///
+/// On Android [permission] is given: the tuner then asks for the microphone before it opens
+/// it, the panel can open the system settings, and the confidence floor is higher (ADR-044
+/// P4 and P7).
+List<Override> tunerOverrides({
+  MicrophonePermission? permission,
+  double? clarityFloor,
+}) => [
   tunerFactoryProvider.overrideWith((ref) {
     final document = ref.watch(editorProvider.select((s) => s.service));
-    return CoreBridge.tunerFor(document);
+    final factory = CoreBridge.tunerFor(document);
+    return permission == null
+        ? factory
+        : PermissionCheckedTunerFactory(factory, permission);
   }),
+  if (permission != null)
+    tunerOpenSettingsProvider.overrideWithValue(permission.openSettings),
+  if (clarityFloor != null)
+    tunerClarityFloorProvider.overrideWithValue(clarityFloor),
   tunerTrackProvider.overrideWith(
     (ref) => ref.watch(editorProvider.select((s) => s.activeTrack)),
   ),

@@ -1,8 +1,11 @@
+import 'dart:io' show Platform;
+
 import 'package:core_bridge/core_bridge.dart';
 import 'package:editor_feature/editor_feature.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'src/android_audio.dart';
 import 'src/close_guard.dart';
 import 'src/guitar_pro_menu.dart';
 import 'src/musicxml_menu.dart';
@@ -37,11 +40,17 @@ Future<void> main() async {
         musicXmlServiceProvider.overrideWithValue(CoreBridge.musicXml),
         pdfServiceProvider.overrideWithValue(CoreBridge.pdf),
         guitarProServiceProvider.overrideWithValue(CoreBridge.guitarPro),
-        ...tunerOverrides(),
+        ...androidAudioOverrides(playbackAvailable: playback != null),
+        ...tunerOverrides(
+          permission: Platform.isAndroid
+              ? const ChannelMicrophonePermission()
+              : null,
+          clarityFloor: Platform.isAndroid ? androidTunerClarityFloor : null,
+        ),
         ...toolsOverrides(),
         ...closeOverrides(),
       ],
-      child: const StartupGate(),
+      child: const AudioSessionBinding(child: StartupGate()),
     ),
   );
 }
