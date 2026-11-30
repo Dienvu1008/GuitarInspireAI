@@ -16,6 +16,8 @@ flutter:
     platforms:
       # Desktop first (ADR-004); Windows is the release target. Linux and macOS are
       # kept for the weekly cross-platform builds.
+      android:
+        ffiPlugin: true
       linux:
         ffiPlugin: true
       macos:

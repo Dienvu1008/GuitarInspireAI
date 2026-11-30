@@ -84,3 +84,4 @@ Related documents: links
 | [ADR-039](ADR-039-pitch-capo-and-written-transposition.md) | Pitch semantics: sounding pitch with capo, written transposition from the instrument (Phase 6c) | Accepted (2026-11-12) |
 | [ADR-040](ADR-040-theory-notation-rendering-boundary.md) | Boundary between mc-theory, mc-notation and rendering; spelling and accidentals in mc-theory (Phase 6c) | Accepted (2026-11-12); spelling rule option A; supersedes ADR-033 choice 5.3 for spelling |
 | [ADR-041](ADR-041-notation-engine-metrics-cache-pdf.md) | Notation engine: SMuFL metrics in Rust, bar-plan cache, vector PDF adapter, read-only hit testing (Phase 6c; amends ADR-018) | Accepted (2026-11-12) |
+| [ADR-042](ADR-042-android-context-jni-exception.md) | Unsafe exception for the Android context in mc-ffi (extends ADR-022 and ADR-027; spike S12) | Accepted (2026-11-30) |

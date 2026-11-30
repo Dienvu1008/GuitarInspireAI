@@ -1,0 +1,34 @@
+// Android build of the Music Core (S12, Phase 7). cargokit compiles crates/mc-ffi for the
+// Android ABIs and puts the shared library into the APK (ADR-005). No Kotlin or Java code.
+group = "com.guitarinspire.mc_ffi"
+version = "1.0"
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: "com.android.library"
+
+android {
+    namespace = "com.guitarinspire.mc_ffi"
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        // API 26 is the floor (AAudio), decided for S12 (spikes/s12-android/README.md).
+        minSdk = 26
+    }
+}
+
+apply from: "../cargokit/gradle/plugin.gradle"
+cargokit {
+    manifestDir = "../../../crates/mc-ffi"
+    libname = "mc_ffi"
+}

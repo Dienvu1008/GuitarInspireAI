@@ -1,4 +1,4 @@
-//! FF-34 (ADR-022, ADR-027): unsafe code is confined to two reviewed places.
+//! FF-34 (ADR-022, ADR-027, ADR-042): unsafe code is confined to three reviewed places.
 //!
 //! - Every crate under `crates/` except the two exception crates, and `xtask`, uses
 //!   `[lints] workspace = true`, so the workspace `unsafe_code = "forbid"` applies, and
@@ -8,11 +8,14 @@
 //!   (`unexpected_cfgs` for `mc-ffi`, needed for `cfg(frb_expand)` by the generator;
 //!   none for `mc-audio`).
 //! - The only lint attributes naming `unsafe_code` in hand-written sources are
-//!   `#[allow(unsafe_code)]` directly on `mod frb_generated;` in
-//!   `crates/mc-ffi/src/lib.rs` (ADR-022) and directly on `mod mmcss;` in
+//!   `#[allow(unsafe_code)]` directly on `mod frb_generated;` and on `mod android_context;`
+//!   in `crates/mc-ffi/src/lib.rs` (ADR-022, ADR-042) and directly on `mod mmcss;` in
 //!   `crates/mc-audio/src/lib.rs` (ADR-027). The generated file is checked by FF-12.
 //! - ADR-027 scope: `crates/mc-audio/src/mmcss.rs` has exactly one `unsafe` token outside
 //!   comments, and a `// SAFETY:` comment sits directly above it.
+//! - ADR-042 scope: `crates/mc-ffi/src/android_context.rs` has exactly three `unsafe`
+//!   tokens outside comments (the `no_mangle` attribute, the function, and one block), and
+//!   a `// SAFETY:` comment sits directly above the block.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -22,8 +25,8 @@ use std::path::{Path, PathBuf};
 struct Exception {
     krate: &'static str,
     lib: &'static str,
-    /// The declaration the attribute must sit directly on.
-    module_decl: &'static str,
+    /// The declarations the attribute may sit directly on, one attribute each.
+    module_decls: &'static [&'static str],
     /// Lint keys allowed in the crate's table besides the workspace keys.
     extra_lints: &'static [&'static str],
     adr: &'static str,
@@ -33,22 +36,39 @@ const EXCEPTIONS: &[Exception] = &[
     Exception {
         krate: "mc-ffi",
         lib: "crates/mc-ffi/src/lib.rs",
-        module_decl: "mod frb_generated;",
+        module_decls: &["mod frb_generated;", "mod android_context;"],
         extra_lints: &["rust.unexpected_cfgs"],
-        adr: "ADR-022",
+        adr: "ADR-022, ADR-042",
     },
     Exception {
         krate: "mc-audio",
         lib: "crates/mc-audio/src/lib.rs",
-        module_decl: "mod mmcss;",
+        module_decls: &["mod mmcss;"],
         extra_lints: &[],
         adr: "ADR-027",
     },
 ];
 
 const GENERATED: &str = "frb_generated.rs";
-/// The one hand-written file allowed to contain `unsafe` (ADR-027).
-const MMCSS_FILE: &str = "crates/mc-audio/src/mmcss.rs";
+/// A hand-written file allowed to contain `unsafe`, with the exact number of `unsafe`
+/// tokens it may hold outside comments.
+struct UnsafeFile {
+    path: &'static str,
+    tokens: usize,
+    adr: &'static str,
+}
+const UNSAFE_FILES: &[UnsafeFile] = &[
+    UnsafeFile {
+        path: "crates/mc-audio/src/mmcss.rs",
+        tokens: 1,
+        adr: "ADR-027",
+    },
+    UnsafeFile {
+        path: "crates/mc-ffi/src/android_context.rs",
+        tokens: 3,
+        adr: "ADR-042",
+    },
+];
 
 fn exception_for(krate: &str) -> Option<&'static Exception> {
     EXCEPTIONS.iter().find(|e| e.krate == krate)
@@ -88,7 +108,7 @@ pub fn run(root: &Path) -> Result<(), String> {
         .collect();
     let mut errors = check_manifests(&workspace, &manifests);
     errors.extend(check_sources(&sources));
-    errors.extend(check_mmcss(&sources));
+    errors.extend(check_unsafe_files(&sources));
     if errors.is_empty() {
         println!(
             "FF-34 unsafe scope: ok ({} crates, {} source files)",
@@ -209,7 +229,7 @@ fn mentions_unsafe_lint(code: &str) -> bool {
 
 pub fn check_sources(files: &[(String, String)]) -> Vec<String> {
     let mut errors = Vec::new();
-    let mut permitted: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut permitted: BTreeMap<(&str, &str), usize> = BTreeMap::new();
     for (path, text) in files {
         let lines: Vec<&str> = text.lines().collect();
         for (i, line) in lines.iter().enumerate() {
@@ -220,23 +240,27 @@ pub fn check_sources(files: &[(String, String)]) -> Vec<String> {
                 .iter()
                 .map(|l| l.trim())
                 .find(|l| !l.is_empty() && !l.starts_with("//"));
-            let exception = EXCEPTIONS.iter().find(|e| {
-                path == e.lib
+            let allowed = EXCEPTIONS.iter().find_map(|e| {
+                let decl = next_code?;
+                (path == e.lib
                     && line.trim() == "#[allow(unsafe_code)]"
-                    && next_code == Some(e.module_decl)
+                    && e.module_decls.contains(&decl))
+                .then_some((e.krate, decl))
             });
-            match exception {
-                Some(e) => *permitted.entry(e.krate).or_insert(0) += 1,
+            match allowed {
+                Some(key) => *permitted.entry(key).or_insert(0) += 1,
                 None => errors.push(format!(
-                    "{path}:{}: lint attribute on unsafe_code is only allowed on `mod frb_generated;` in crates/mc-ffi/src/lib.rs (ADR-022) and on `mod mmcss;` in crates/mc-audio/src/lib.rs (ADR-027)",
+                    "{path}:{}: lint attribute on unsafe_code is only allowed on `mod frb_generated;` and `mod android_context;` in crates/mc-ffi/src/lib.rs (ADR-022, ADR-042) and on `mod mmcss;` in crates/mc-audio/src/lib.rs (ADR-027)",
                     i + 1
                 )),
             }
         }
     }
-    for e in EXCEPTIONS {
-        if permitted.get(e.krate).copied().unwrap_or(0) > 1 {
-            errors.push(format!("{}: more than one allow(unsafe_code)", e.lib));
+    for ((krate, decl), n) in &permitted {
+        if *n > 1 {
+            errors.push(format!(
+                "{krate}: more than one allow(unsafe_code) on `{decl}`"
+            ));
         }
     }
     errors
@@ -267,39 +291,43 @@ fn count_unsafe_tokens(text: &str) -> usize {
     n
 }
 
-/// ADR-027: the MMCSS module has exactly one `unsafe` and a `// SAFETY:` comment
-/// directly above the line that holds it.
-pub fn check_mmcss(files: &[(String, String)]) -> Vec<String> {
-    let Some((_, text)) = files.iter().find(|(p, _)| p == MMCSS_FILE) else {
-        return Vec::new();
-    };
+/// ADR-027, ADR-042: each hand-written file that may hold `unsafe` has exactly its
+/// number of `unsafe` tokens, and a `// SAFETY:` comment directly above the last line
+/// that holds one (the block that does the work).
+pub fn check_unsafe_files(files: &[(String, String)]) -> Vec<String> {
     let mut errors = Vec::new();
-    let count = count_unsafe_tokens(text);
-    if count != 1 {
-        errors.push(format!(
-            "{MMCSS_FILE}: must contain exactly one `unsafe` outside comments, found {count} (ADR-027)"
-        ));
-    }
-    let lines: Vec<&str> = text.lines().collect();
-    if let Some(at) = lines.iter().position(|l| count_unsafe_tokens(l) > 0) {
-        let mut has_safety = false;
-        for l in lines[..at].iter().rev() {
-            let t = l.trim();
-            if !t.starts_with("//") {
-                break;
-            }
-            has_safety |= t.contains("SAFETY:");
-        }
-        if !has_safety {
+    for allowed in UNSAFE_FILES {
+        let Some((_, text)) = files.iter().find(|(p, _)| p == allowed.path) else {
+            continue;
+        };
+        let (path, adr) = (allowed.path, allowed.adr);
+        let count = count_unsafe_tokens(text);
+        if count != allowed.tokens {
             errors.push(format!(
-                "{MMCSS_FILE}:{}: the `unsafe` needs a `// SAFETY:` comment directly above it (ADR-027)",
-                at + 1
+                "{path}: must contain exactly {} `unsafe` outside comments, found {count} ({adr})",
+                allowed.tokens
             ));
+        }
+        let lines: Vec<&str> = text.lines().collect();
+        if let Some(at) = lines.iter().rposition(|l| count_unsafe_tokens(l) > 0) {
+            let mut has_safety = false;
+            for l in lines[..at].iter().rev() {
+                let t = l.trim();
+                if !t.starts_with("//") {
+                    break;
+                }
+                has_safety |= t.contains("SAFETY:");
+            }
+            if !has_safety {
+                errors.push(format!(
+                    "{path}:{}: the `unsafe` needs a `// SAFETY:` comment directly above it ({adr})",
+                    at + 1
+                ));
+            }
         }
     }
     errors
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -309,6 +337,8 @@ mod tests {
     const AUDIO: &str = "[package]\nname = \"mc-audio\"\n\n[lints.rust]\nunsafe_code = \"deny\"\nmissing_debug_implementations = \"warn\"\n\n[lints.clippy]\ndbg_macro = \"warn\"\n";
     const DOMAIN: &str = "[package]\nname = \"mc-score\"\n\n[lints]\nworkspace = true\n";
     const FFI_LIB: &str = "crates/mc-ffi/src/lib.rs";
+    const MMCSS_FILE: &str = "crates/mc-audio/src/mmcss.rs";
+    const ANDROID_FILE: &str = "crates/mc-ffi/src/android_context.rs";
     const AUDIO_LIB: &str = "crates/mc-audio/src/lib.rs";
 
     fn c(name: &str, text: &str) -> (String, String) {
@@ -407,26 +437,61 @@ mod tests {
     }
 
     #[test]
+    fn the_android_allow_is_valid_only_in_mc_ffi_on_that_module() {
+        let both = "#[allow(unsafe_code)]\nmod frb_generated;\n\n#[cfg(target_os = \"android\")]\n#[allow(unsafe_code)]\nmod android_context;\n";
+        assert!(check_sources(&[c(FFI_LIB, both)]).is_empty());
+        // The Android module name is not valid in mc-audio or in another crate.
+        let android = "#[allow(unsafe_code)]\nmod android_context;\n";
+        assert_eq!(check_sources(&[c(AUDIO_LIB, android)]).len(), 1);
+        assert_eq!(
+            check_sources(&[c("crates/mc-score/src/lib.rs", android)]).len(),
+            1
+        );
+        // A third module in mc-ffi, or the same module twice, fails.
+        let third = format!("{both}#[allow(unsafe_code)]\nmod other;\n");
+        assert_eq!(check_sources(&[c(FFI_LIB, &third)]).len(), 1);
+        let twice = format!("{both}#[allow(unsafe_code)]\nmod android_context;\n");
+        assert_eq!(check_sources(&[c(FFI_LIB, &twice)]).len(), 1);
+    }
+
+    #[test]
+    fn the_android_file_has_three_unsafe_tokens_and_a_safety_comment() {
+        let good = "/// # Safety\n#[unsafe(no_mangle)]\npub unsafe extern \"system\" fn f() {\n    // SAFETY: the VM gives valid pointers.\n    unsafe { g() };\n}\n";
+        let errs = check_unsafe_files(&[c(ANDROID_FILE, good)]);
+        assert!(errs.is_empty(), "{errs:?}");
+        // A fourth token, a missing token, or no SAFETY comment fails.
+        let four = format!("{good}fn h() {{ unsafe {{ g() }} }}\n");
+        assert!(!check_unsafe_files(&[c(ANDROID_FILE, &four)]).is_empty());
+        let two = good.replace("#[unsafe(no_mangle)]", "#[no_mangle]");
+        assert_eq!(check_unsafe_files(&[c(ANDROID_FILE, &two)]).len(), 1);
+        let no_safety = good.replace("SAFETY:", "NOTE:");
+        assert_eq!(check_unsafe_files(&[c(ANDROID_FILE, &no_safety)]).len(), 1);
+        // The MMCSS count (1) does not apply here and vice versa.
+        assert!(!check_unsafe_files(&[c(MMCSS_FILE, good)]).is_empty());
+    }
+
+    #[test]
     fn the_mmcss_file_has_one_unsafe_with_a_safety_comment() {
         let good = "// notes\n// SAFETY: the pointer is valid.\nlet h = unsafe { call() };\n";
-        assert!(check_mmcss(&[c(MMCSS_FILE, good)]).is_empty());
+        assert!(check_unsafe_files(&[c(MMCSS_FILE, good)]).is_empty());
         // The word in comments does not count.
         let commented = format!("// this is not unsafe code\n{good}");
-        assert!(check_mmcss(&[c(MMCSS_FILE, &commented)]).is_empty());
+        assert!(check_unsafe_files(&[c(MMCSS_FILE, &commented)]).is_empty());
         // No SAFETY comment, a blank line between, two blocks, or none at all fail.
         let no_safety = "let h = unsafe { call() };\n";
-        assert_eq!(check_mmcss(&[c(MMCSS_FILE, no_safety)]).len(), 1);
+        assert_eq!(check_unsafe_files(&[c(MMCSS_FILE, no_safety)]).len(), 1);
         let gap = "// SAFETY: ok\n\nlet h = unsafe { call() };\n";
-        assert_eq!(check_mmcss(&[c(MMCSS_FILE, gap)]).len(), 1);
+        assert_eq!(check_unsafe_files(&[c(MMCSS_FILE, gap)]).len(), 1);
         let two = format!("{good}{good}");
-        assert_eq!(check_mmcss(&[c(MMCSS_FILE, &two)]).len(), 1);
-        assert_eq!(check_mmcss(&[c(MMCSS_FILE, "fn f() {}\n")]).len(), 1);
+        assert_eq!(check_unsafe_files(&[c(MMCSS_FILE, &two)]).len(), 1);
+        assert_eq!(check_unsafe_files(&[c(MMCSS_FILE, "fn f() {}\n")]).len(), 1);
         // Identifiers that merely contain the word are not counted.
         assert!(
-            check_mmcss(&[c(MMCSS_FILE, &format!("let unsafe_count = 1;\n{good}"))]).is_empty()
+            check_unsafe_files(&[c(MMCSS_FILE, &format!("let unsafe_count = 1;\n{good}"))])
+                .is_empty()
         );
         // Other files are not this check's concern.
-        assert!(check_mmcss(&[c("crates/mc-audio/src/other.rs", "unsafe {}")]).is_empty());
+        assert!(check_unsafe_files(&[c("crates/mc-audio/src/other.rs", "unsafe {}")]).is_empty());
     }
 
     #[test]

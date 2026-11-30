@@ -45,6 +45,12 @@ void main() {
     expect(bytes.length, 2108670);
   });
 
+  test('the Android asset copy is byte-identical to the committed SoundFont', () {
+    // Flutter bundles only assets inside the package, so Android uses a copy (S12).
+    final copy = File('assets/soundfonts/$soundFontFileName').readAsBytesSync();
+    expect(sha256.convert(copy).toString(), _expectedSha256);
+    expect(copy, _committedSoundFont().readAsBytesSync());
+  });
   test('bundledSoundFontPath returns null when no copy sits next to the test host', () async {
     // In `flutter test` the executable is the test host; the SoundFont is not bundled
     // next to it, so the function reports null rather than a wrong path (graceful Q10).

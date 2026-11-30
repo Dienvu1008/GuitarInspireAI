@@ -25,6 +25,11 @@ mc-guitarpro.workspace = true
 mc-pdf.workspace = true
 flutter_rust_bridge.workspace = true
 
+# S12 (Android): hand the JavaVM and the application Context to ndk-context.
+[target.'cfg(target_os = "android")'.dependencies]
+jni.workspace = true
+ndk-context.workspace = true
+
 [dev-dependencies]
 # Reference scores for the DTO tests (ADR-041 section 9, F1 and F2).
 mc-app = { workspace = true, features = ["fixtures"] }

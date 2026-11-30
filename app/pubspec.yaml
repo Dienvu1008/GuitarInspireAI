@@ -35,3 +35,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Android reads the SoundFont from here (S12). Flutter does not bundle assets outside the
+    # package, so this is a byte-identical copy of the repo-root file (checked by the SHA-256
+    # test in test/soundfont_test.dart). Windows copies the repo-root file in CMake.
+    - assets/soundfonts/GuitarSteel.sf2

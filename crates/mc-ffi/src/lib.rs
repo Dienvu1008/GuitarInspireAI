@@ -11,3 +11,9 @@ pub mod api;
 #[rustfmt::skip]
 #[allow(unsafe_code)]
 mod frb_generated;
+
+// S12 (Android spike): one hand-written JNI function. FF-34 and ADR-022 do not allow it
+// yet; see the module documentation.
+#[cfg(target_os = "android")]
+#[allow(unsafe_code)]
+mod android_context;
