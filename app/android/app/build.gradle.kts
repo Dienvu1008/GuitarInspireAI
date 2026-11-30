@@ -30,11 +30,34 @@ android {
         versionName = flutter.versionName
     }
 
+    // ADR-044 B4: the release key is never in the repository. A release signing config exists
+    // only when all four variables are set (a CI secret, or a developer's shell); otherwise
+    // release builds are signed with the debug key and are not for distribution.
+    val keystoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
+    val keystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    val keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+    val keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+    val hasReleaseKey = listOf(keystoreFile, keystorePassword, keyAlias, keyPassword).all { !it.isNullOrEmpty() }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystoreFile!!)
+                storePassword = keystorePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("Release build signed with the DEBUG key: set ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD for a distributable build.")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
