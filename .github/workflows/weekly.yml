@@ -14,20 +14,23 @@ permissions:
 jobs:
   public-api:
     # FF-22 (Important): public API of library crates against architecture/public-api/.
+    # The nightly is pinned (ADR-043): a newer nightly writes extra auto-trait lines into the
+    # rustdoc JSON that cargo-public-api 0.52.0 does not filter. Raise the pin together with
+    # cargo-public-api, and regenerate the snapshots in the same commit.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - name: Toolchains
         run: |
           rustup show active-toolchain || rustup toolchain install
-          rustup toolchain install nightly --profile minimal
+          rustup toolchain install nightly-2026-10-31 --profile minimal
       - name: Install cargo-public-api
         run: cargo install cargo-public-api --version 0.52.0 --locked
       - name: Diff against snapshots
         shell: pwsh
         run: |
           foreach ($c in 'mc-theory','mc-score','mc-guitar','mc-notation','mc-playback','mc-project','mc-app','mc-dsp','mc-pattern') {
-            cargo +nightly public-api -p $c --simplified | Out-File -Encoding utf8NoBOM "architecture/public-api/$c.txt"
+            cargo +nightly-2026-10-31 public-api -p $c --simplified | Out-File -Encoding utf8NoBOM "architecture/public-api/$c.txt"
             if ($LASTEXITCODE -ne 0) { Write-Error "cargo public-api failed for $c"; exit 1 }
           }
           # The full diff, so a failure can be read in the log.
