@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 // S12 spike probe (Android, A4 and A5). Not part of the app: a separate entry point that
 // starts the audio engine, plays a score and prints numbers to the log (tag "S12").
 //
