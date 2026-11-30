@@ -126,6 +126,9 @@ pub fn write_entries(entries: &[(&str, &[u8])]) -> Vec<u8> {
     let opts = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
         .last_modified_time(zip::DateTime::default())
+        // The "version made by" host byte defaults to the build OS (Unix elsewhere, DOS on
+        // Windows). Fixed so that a package is the same bytes on every platform (PE-1).
+        .system(zip::System::Dos)
         .unix_permissions(0o644);
     for (name, data) in entries {
         w.start_file(*name, opts).expect("writing to memory");

@@ -594,16 +594,19 @@ mod mutation {
 // ADR-034 PE-13 and the byte part of PE-1 (decision 15.2): the library is stored as
 // `patterns/library.json`, validated through `mc-pattern` on load.
 
+// The path of a `#[path]` inside an inline `mod library { }` is relative to a directory
+// `tests/library/` that does not exist. Windows resolves `..` lexically, but Linux and
+// macOS need the directory to exist, so the module is declared here, relative to `tests/`.
+#[allow(unused_imports)]
+#[path = "../../mc-pattern/tests/common/mod.rs"]
+mod generate;
+
 mod library {
     use super::*;
     use mc_pattern::fixtures::library as reference_library;
     use mc_pattern::{PatternError, PatternLibrary};
     use mc_project::{LIBRARY, library_json, save_with_library};
     use proptest::prelude::*;
-
-    #[allow(unused_imports)]
-    #[path = "../../../mc-pattern/tests/common/mod.rs"]
-    mod generate;
 
     fn golden_library() -> &'static [u8] {
         LIBRARIES
