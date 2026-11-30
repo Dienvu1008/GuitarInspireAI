@@ -1034,12 +1034,14 @@ name = "mc-ffi"
 version = "0.1.0"
 dependencies = [
  "flutter_rust_bridge",
+ "jni",
  "mc-app",
  "mc-audio",
  "mc-guitarpro",
  "mc-midi",
  "mc-musicxml",
  "mc-pdf",
+ "ndk-context",
 ]
 
 [[package]]
