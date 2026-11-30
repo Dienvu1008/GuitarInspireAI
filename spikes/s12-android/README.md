@@ -108,3 +108,20 @@ Not yet done: A6 and A7 (microphone permission, tuner), A8 (lifecycle and route 
 ### 2026-11-30 (later): ADR-042 and the microphone probe
 - **A3 now has a path.** [ADR-042](../../docs/architecture/decisions/ADR-042-android-context-jni-exception.md) (Proposed, waiting for the user) allows the one JNI function, adds `jni` and `ndk-context` to the `mc-ffi` entry of `allowed-deps.toml`, and extends FF-34 from two places to three (a file rule: `mmcss.rs` has one `unsafe` token, `android_context.rs` has three). With those changes `cargo xtask fitness all` passes (FF-01 and FF-34 included), and the FF-34 tests cover the new module, including that it is not valid in `mc-audio` or another crate. Nothing was weakened. The commit carries `Architecture-Change: ADR-042`. The ADR takes effect only when the user accepts it.
 - **A6 and A7 probe:** `app/lib/s12_probe_tuner.dart` (large buttons: check status, request microphone, open app settings, start and stop the tuner) and a small permission channel in `MainActivity` (status `granted`, `notAsked`, `denied` or `permanentlyDenied`, request, open settings). A tuner message in the existing UI still says "Allow it in Windows privacy settings" (`tuner_controller.dart`), so Phase 7 needs a per-platform message.
+### 2026-11-30 (evening): the user's decisions, and A6
+- **A5 sound check: met.** The user listened to the 150-bar test score on the phone speaker: the guitar sounds right and is not distorted. (Earlier it was silent only because the phone's media volume was off; the probe now raises it with `adb shell cmd media_session volume`.)
+- **ADR-042 accepted by the user (2026-11-30).** `s12-android` was merged into `main`.
+- **A6: the flow works; one gap in the error message.** The user tried it by hand on the Note 10+ with `s12_probe_tuner.dart` (log tag `S12T`):
+
+| Step | Result |
+|---|---|
+| First start | status `notAsked` |
+| Request, user taps Deny | `denied`; the system dialog can still appear |
+| Request again, user taps Deny | `permanentlyDenied` |
+| Request after that | no dialog, status stays `permanentlyDenied` |
+| Start tuner while not granted | fails: `rule=tuner message=audio stream error: Internal` |
+| Open app settings, user grants Microphone, return to the app | status `granted` (read on `resumed`), tuner starts and reads |
+
+  - Android 11 and later turn the second denial into a permanent one, so the dialog has no "Don't ask again" box. The status after each step is what the table in performance-requirements calls for.
+  - **Gap:** when the permission is missing, cpal reports `audio stream error: Internal`. The Windows mapping to `tuner-permission` does not trigger, so the existing tuner panel would say "The tuner could not start: audio stream error: Internal". Phase 7 should check the permission in Dart before starting the tuner and show a message with a link to Settings. The "Windows privacy settings" text must also become per-platform.
+  - The log shows the lifecycle (`inactive`, `hidden`, `paused`, `resumed`) and the status being re-read on `resumed`, which is what makes the return from Settings work.

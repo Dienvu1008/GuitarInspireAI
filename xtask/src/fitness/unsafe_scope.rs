@@ -327,7 +327,8 @@ pub fn check_unsafe_files(files: &[(String, String)]) -> Vec<String> {
         }
     }
     errors
-}#[cfg(test)]
+}
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -486,7 +487,8 @@ mod tests {
         assert_eq!(check_unsafe_files(&[c(MMCSS_FILE, "fn f() {}\n")]).len(), 1);
         // Identifiers that merely contain the word are not counted.
         assert!(
-            check_unsafe_files(&[c(MMCSS_FILE, &format!("let unsafe_count = 1;\n{good}"))]).is_empty()
+            check_unsafe_files(&[c(MMCSS_FILE, &format!("let unsafe_count = 1;\n{good}"))])
+                .is_empty()
         );
         // Other files are not this check's concern.
         assert!(check_unsafe_files(&[c("crates/mc-audio/src/other.rs", "unsafe {}")]).is_empty());
