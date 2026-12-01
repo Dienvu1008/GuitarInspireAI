@@ -119,6 +119,92 @@ void main() {
     expect(msg, isNot(contains('No microphone')));
   });
 
+  testWidgets('a blocked microphone offers the settings page when the app gives one (P4)', (
+    tester,
+  ) async {
+    var opened = 0;
+    final service = FakeTunerService(
+      startFails: ApiError(rule: 'tuner-permission', message: 'blocked'),
+    );
+    await tester.pumpWidget(
+      _app([
+        ..._overrides(service),
+        tunerOpenSettingsProvider.overrideWithValue(() async => opened++),
+      ]),
+    );
+    await tester.tap(find.byKey(const ValueKey('tuner-toggle')));
+    await tester.pump();
+    await tester.pump();
+    final msg = tester
+        .widget<Text>(find.byKey(const ValueKey('tuner-message')))
+        .data!;
+    expect(msg, isNot(contains('Windows')));
+    expect(msg, contains('system privacy settings'));
+    await tester.tap(find.byKey(const ValueKey('tuner-open-settings')));
+    await tester.pump();
+    expect(opened, 1);
+  });
+
+  testWidgets('without a settings action there is no button (P4)', (tester) async {
+    final blocked = FakeTunerService(
+      startFails: ApiError(rule: 'tuner-permission', message: 'blocked'),
+    );
+    await tester.pumpWidget(_app(_overrides(blocked)));
+    await tester.tap(find.byKey(const ValueKey('tuner-toggle')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('tuner-message')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tuner-open-settings')), findsNothing);
+  });
+
+  testWidgets('other errors never get a settings button (P4)', (tester) async {
+    final noDevice = FakeTunerService(
+      startFails: ApiError(rule: 'tuner-no-device', message: 'none'),
+    );
+    await tester.pumpWidget(
+      _app([
+        ..._overrides(noDevice),
+        tunerOpenSettingsProvider.overrideWithValue(() async {}),
+      ]),
+    );
+    await tester.tap(find.byKey(const ValueKey('tuner-toggle')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('tuner-message')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tuner-open-settings')), findsNothing);
+  });
+  testWidgets('a higher clarity floor hides a reading the shared floor would show (P7)', (
+    tester,
+  ) async {
+    final service = FakeTunerService();
+    final container = ProviderContainer(
+      overrides: [
+        ..._overrides(service),
+        tunerClarityFloorProvider.overrideWithValue(0.75),
+      ],
+    );
+    addTearDown(() {
+      container.read(tunerProvider.notifier).disable();
+      container.dispose();
+    });
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Scaffold(body: TunerView())),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('tuner-toggle')));
+    await tester.pump();
+    await tester.pump();
+    // 0.70 is above the shared floor (0.6) but below this app's floor (0.75).
+    service.push(hasPitch: true, hz: 73.4, clarity: 0.70, string: 6, cents: -190);
+    container.read(tunerProvider.notifier).poll();
+    expect(container.read(tunerProvider).hasPitch, isFalse);
+    service.push(hasPitch: true, hz: 82.2, clarity: 0.80, string: 6, cents: -4);
+    container.read(tunerProvider.notifier).poll();
+    expect(container.read(tunerProvider).hasPitch, isTrue);
+    container.read(tunerProvider.notifier).disable();
+  });
   testWidgets('the referenced track updates without restart (T8)', (tester) async {
     final service = FakeTunerService();
     // A container whose track can change; the controller reads it each poll.

@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:core_bridge/core_bridge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:guitar_inspire/src/android_audio.dart';
 
 const _channel = MethodChannel('guitarinspire/permissions');
 
@@ -82,7 +83,11 @@ class _ProbeState extends State<_Probe> with WidgetsBindingObserver {
   Future<void> _start() async {
     if (_tuner != null || !_ready) return;
     try {
-      final t = await CoreBridge.tunerFor(_doc!).start();
+      // The production wrapper (ADR-044 P4): it asks for the microphone first.
+      final t = await PermissionCheckedTunerFactory(
+        CoreBridge.tunerFor(_doc!),
+        const ChannelMicrophonePermission(),
+      ).start();
       _tuner = t;
       _lastUpdates = -1;
       _log('tuner started');

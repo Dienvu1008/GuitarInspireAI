@@ -19,6 +19,7 @@ class TunerView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(tunerProvider);
     final tuner = ref.read(tunerProvider.notifier);
+    final openSettings = ref.watch(tunerOpenSettingsProvider);
     final scheme = Theme.of(context).colorScheme;
 
     return Padding(
@@ -80,6 +81,16 @@ class TunerView extends ConsumerWidget {
               key: const ValueKey('tuner-message'),
               style: TextStyle(color: scheme.error),
             ),
+            if (s.blocked && openSettings != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('tuner-open-settings'),
+                  icon: const Icon(Icons.settings),
+                  label: const Text('Open settings'),
+                  onPressed: () => openSettings(),
+                ),
+              ),
           ],
         ],
       ),
