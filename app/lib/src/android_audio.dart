@@ -138,40 +138,87 @@ final class ChannelAudioSessionHost implements AudioSessionHost {
 /// The host on Android; `null` on every other platform, where nothing is bound.
 final audioSessionHostProvider = Provider<AudioSessionHost?>((ref) => null);
 
+/// How long "not playing" must last before the foreground service is ended.
+///
+/// When the output device changes (a headset connects or disconnects) the engine rebuilds
+/// the stream, and for 60 to 170 ms its position stream says "not playing" before it says
+/// "playing" again. Ending the service on that blink would lose the foreground state, and
+/// Android 12 and later do not let a background app start it again, so the rebuilt stream
+/// would be refused and playback would stop (seen on the Galaxy Note 10+, ADR-044 P3).
+/// A real stop still ends the service, this long afterwards.
+final audioSessionStopDelayProvider = Provider<Duration>(
+  (ref) => const Duration(milliseconds: 1500),
+);
+
 /// Binds the transport to the host: playing starts the service and focus, stopping ends
-/// them, and a focus loss or the notification's Stop stops the engine. Watching this
-/// provider (see [AudioSessionBinding]) is what turns the binding on.
+/// them (after [audioSessionStopDelayProvider]), and a focus loss or the notification's
+/// Stop stops the engine. Watching this provider (see [AudioSessionBinding]) turns the
+/// binding on.
 final audioSessionBindingProvider = Provider<void>((ref) {
   final host = ref.watch(audioSessionHostProvider);
   if (host == null) return;
   final transport = ref.read(transportProvider.notifier);
+  final stopDelay = ref.watch(audioSessionStopDelayProvider);
+  // [held]: the service runs and this app has the audio focus, so a blink of "not playing"
+  // does not ask for them again. [serviceOn]: the service runs, so it can be ended. They
+  // differ after a focus loss: the service still runs, but the focus is gone, and the next
+  // Play must ask for it again (the S12 rule C5: no automatic resume).
+  var held = false;
+  var serviceOn = false;
+  Timer? pendingStop;
   host.listen(
-    onFocusLost: () => unawaited(transport.stop()),
+    onFocusLost: () {
+      held = false;
+      unawaited(transport.stop());
+    },
     onStopRequested: () => unawaited(transport.stop()),
   );
+  ref.onDispose(() => pendingStop?.cancel());
+
+  Future<void> release() async {
+    held = false;
+    serviceOn = false;
+    try {
+      await host.playbackStopped();
+    } on PlatformException {
+      // Nothing to undo: the service was not running.
+    }
+  }
+
   ref.listen<bool>(transportProvider.select((s) => s.playing), (
     previous,
     playing,
   ) async {
     if (playing == (previous ?? false)) return;
-    if (playing) {
-      // Refused focus (a call is active) or a refused foreground service (the app is in
-      // the background): do not play, because Android would freeze the process and the
-      // sound would stop by itself. The engine was already started by the command, so stop
-      // it. A failing channel counts as a refusal.
-      var granted = false;
-      try {
-        granted = await host.playbackStarted();
-      } on PlatformException {
-        granted = false;
-      }
-      if (!granted) await transport.stop();
+    if (!playing) {
+      pendingStop?.cancel();
+      pendingStop = Timer(stopDelay, () {
+        pendingStop = null;
+        if (serviceOn && !ref.read(transportProvider).playing) {
+          unawaited(release());
+        }
+      });
+      return;
+    }
+    // Playing again: a blink that ended before the delay keeps what is already held.
+    pendingStop?.cancel();
+    pendingStop = null;
+    if (held) return;
+    // Refused focus (a call is active) or a refused foreground service (the app is in the
+    // background): do not play, because Android would freeze the process and the sound
+    // would stop by itself. The engine was already started by the command, so stop it. A
+    // failing channel counts as a refusal.
+    var granted = false;
+    try {
+      granted = await host.playbackStarted();
+    } on PlatformException {
+      granted = false;
+    }
+    if (granted) {
+      held = true;
+      serviceOn = true;
     } else {
-      try {
-        await host.playbackStopped();
-      } on PlatformException {
-        // Nothing to undo: the service was not running.
-      }
+      await transport.stop();
     }
   });
 });

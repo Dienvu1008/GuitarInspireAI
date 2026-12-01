@@ -30,7 +30,6 @@ final class _FakeHost implements AudioSessionHost {
     if (failStart) {
       throw PlatformException(code: 'error', message: 'not allowed');
     }
-    throw PlatformException(code: 'error', message: 'not allowed');
     return grantFocus;
   }
 
@@ -83,11 +82,20 @@ Future<ProviderContainer> _pump(WidgetTester tester, _FakeHost host) async {
         documentFactoryProvider.overrideWithValue(FakeDocumentFactory()),
         ...playbackOverrides(FakePlaybackFactory(), FakeMidiService()),
         audioSessionHostProvider.overrideWithValue(host),
+        audioSessionStopDelayProvider.overrideWithValue(_stopDelay),
       ],
       child: const AudioSessionBinding(child: GuitarInspireApp()),
     ),
   );
   return ProviderScope.containerOf(tester.element(find.byType(Shell)));
+}
+
+/// The stop delay the tests use, short so that a real stop shows within a test.
+const _stopDelay = Duration(milliseconds: 300);
+
+/// Lets the service end after a real stop (the delay has passed).
+Future<void> _afterStopDelay(WidgetTester tester) async {
+  await tester.pump(_stopDelay + const Duration(milliseconds: 100));
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -108,6 +116,8 @@ void main() {
       expect(host.stopped, 0);
       await c.read(transportProvider.notifier).stop();
       await _settle(tester);
+      expect(host.stopped, 0, reason: 'the service ends only after the delay');
+      await _afterStopDelay(tester);
       expect(host.started, 1);
       expect(host.stopped, 1);
     });
@@ -124,6 +134,7 @@ void main() {
       host.loseFocus();
       await _settle(tester);
       expect(c.read(transportProvider).playing, isFalse);
+      await _afterStopDelay(tester);
       expect(host.stopped, 1);
 
       // Nothing restarts it by itself, however long it stays quiet.
@@ -142,6 +153,7 @@ void main() {
       host.pressStopInNotification();
       await _settle(tester);
       expect(c.read(transportProvider).playing, isFalse);
+      await _afterStopDelay(tester);
       expect(host.stopped, 1);
     });
 
@@ -172,6 +184,33 @@ void main() {
       },
     );
 
+    testWidgets(
+      'a blink of "not playing" during a device change keeps the service (P3)',
+      (tester) async {
+        final host = _FakeHost();
+        final c = await _pump(tester, host);
+        final transport = c.read(transportProvider.notifier);
+        await transport.play();
+        await _settle(tester);
+        expect(host.started, 1);
+
+        // The engine rebuilding its stream reports stopped, then playing again, in under
+        // the delay. The service and the focus must stay, and nothing may be asked twice.
+        await transport.stop();
+        await tester.pump(const Duration(milliseconds: 60));
+        await transport.play();
+        await _settle(tester);
+        await _afterStopDelay(tester);
+        expect(host.started, 1);
+        expect(host.stopped, 0);
+        expect(c.read(transportProvider).playing, isTrue);
+
+        await transport.stop();
+        await _settle(tester);
+        await _afterStopDelay(tester);
+        expect(host.stopped, 1);
+      },
+    );
     testWidgets('playing again after a focus loss asks for focus again', (
       tester,
     ) async {
