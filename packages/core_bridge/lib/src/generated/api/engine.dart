@@ -75,6 +75,11 @@ import 'types.dart';
 static Future<EngineHandle>  start({String? soundfontPath })=>RustLib.instance.api.crateApiEngineEngineHandleStart(soundfontPath: soundfontPath);
 
 
+/// The engine counters (latency, late callbacks, device rebuilds) for benchmarks and
+/// device runs. Reads atomics; cheap and safe to call at any rate.
+ EngineStatsDto  stats();
+
+
  Future<OutcomeDto>  stop({required DocumentHandle document });
 
 

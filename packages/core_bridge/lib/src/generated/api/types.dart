@@ -11,7 +11,7 @@ import 'pattern_grid.dart';
 part 'types.freezed.dart';
 
             // These functions are ignored because they are not marked as `pub`: `from_app`, `from_app`, `new`, `note_id`, `to_app`, `to_app`, `to_app`, `to_app`, `to_app`, `track_id`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 
             
@@ -330,6 +330,43 @@ final TupletDto? tuplet;
             other is DurationDto &&
                 runtimeType == other.runtimeType
                 && base == other.base&& dots == other.dots&& tuplet == other.tuplet;
+
+            }
+
+/// Counters of the audio engine for benchmarks and device runs (ADR-044 L2 and L3), not
+/// for the UI. All fields are `i64` for Dart `int` (ADR-005 amendment 2: never `u64`).
+class EngineStatsDto  {
+                /// Output latency the system reports for the stream, in microseconds, as of the last
+/// callback (0 before the first one).
+final PlatformInt64 outputLatencyUs;
+final PlatformInt64 sampleRate;
+final PlatformInt64 callbacks;
+/// Callbacks that came more than 1.5 periods after the previous one (an under-run proxy).
+final PlatformInt64 lateCallbacks;
+/// The longest gap between two callbacks, in microseconds.
+final PlatformInt64 maxIntervalUs;
+/// The longest time one callback took, in microseconds.
+final PlatformInt64 maxCallbackUs;
+final PlatformInt64 deviceErrors;
+final PlatformInt64 deviceRebuilds;
+
+                const EngineStatsDto({required this.outputLatencyUs ,required this.sampleRate ,required this.callbacks ,required this.lateCallbacks ,required this.maxIntervalUs ,required this.maxCallbackUs ,required this.deviceErrors ,required this.deviceRebuilds ,});
+
+
+
+
+
+        @override
+        int get hashCode => outputLatencyUs.hashCode^sampleRate.hashCode^callbacks.hashCode^lateCallbacks.hashCode^maxIntervalUs.hashCode^maxCallbackUs.hashCode^deviceErrors.hashCode^deviceRebuilds.hashCode;
+
+
+
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is EngineStatsDto &&
+                runtimeType == other.runtimeType
+                && outputLatencyUs == other.outputLatencyUs&& sampleRate == other.sampleRate&& callbacks == other.callbacks&& lateCallbacks == other.lateCallbacks&& maxIntervalUs == other.maxIntervalUs&& maxCallbackUs == other.maxCallbackUs&& deviceErrors == other.deviceErrors&& deviceRebuilds == other.deviceRebuilds;
 
             }
 

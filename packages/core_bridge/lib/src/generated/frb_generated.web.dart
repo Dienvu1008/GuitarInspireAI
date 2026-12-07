@@ -155,6 +155,8 @@ CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_TunerHandlePtr => 
 
 @protected DurationDto dco_decode_duration_dto(dynamic raw);
 
+@protected EngineStatsDto dco_decode_engine_stats_dto(dynamic raw);
+
 @protected EventDto dco_decode_event_dto(dynamic raw);
 
 @protected EventKindDto dco_decode_event_kind_dto(dynamic raw);
@@ -495,6 +497,8 @@ CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_TunerHandlePtr => 
 
 @protected DurationDto sse_decode_duration_dto(SseDeserializer deserializer);
 
+@protected EngineStatsDto sse_decode_engine_stats_dto(SseDeserializer deserializer);
+
 @protected EventDto sse_decode_event_dto(SseDeserializer deserializer);
 
 @protected EventKindDto sse_decode_event_kind_dto(SseDeserializer deserializer);
@@ -834,6 +838,8 @@ CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_TunerHandlePtr => 
 @protected void sse_encode_document_summary_dto(DocumentSummaryDto self, SseSerializer serializer);
 
 @protected void sse_encode_duration_dto(DurationDto self, SseSerializer serializer);
+
+@protected void sse_encode_engine_stats_dto(EngineStatsDto self, SseSerializer serializer);
 
 @protected void sse_encode_event_dto(EventDto self, SseSerializer serializer);
 

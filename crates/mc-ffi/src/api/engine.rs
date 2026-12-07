@@ -8,7 +8,7 @@
 //! call inside `mc-audio` (ADR-027). Positions cross FFI as `i64` (ADR-005 amendment 2).
 
 use crate::api::document::DocumentHandle;
-use crate::api::types::{ApiError, OutcomeDto, PositionDto};
+use crate::api::types::{ApiError, EngineStatsDto, OutcomeDto, PositionDto};
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 use mc_app::playback::{Channel, Pan, PerformanceTimeline, TempoFactor, Tick, Volume};
@@ -244,6 +244,23 @@ impl EngineHandle {
             tick: s.tick,
             playing: s.playing,
             state: playback_state_dto(engine_state(&self.inner)),
+        }
+    }
+
+    /// The engine counters (latency, late callbacks, device rebuilds) for benchmarks and
+    /// device runs. Reads atomics; cheap and safe to call at any rate.
+    #[frb(sync)]
+    pub fn stats(&self) -> EngineStatsDto {
+        let s = self.inner.status();
+        EngineStatsDto {
+            output_latency_us: i64::try_from(s.output_latency_us).unwrap_or(i64::MAX),
+            sample_rate: i64::from(s.sample_rate),
+            callbacks: i64::try_from(s.callbacks).unwrap_or(i64::MAX),
+            late_callbacks: i64::try_from(s.late_callbacks).unwrap_or(i64::MAX),
+            max_interval_us: i64::try_from(s.max_interval_ns / 1_000).unwrap_or(i64::MAX),
+            max_callback_us: i64::try_from(s.max_callback_ns / 1_000).unwrap_or(i64::MAX),
+            device_errors: i64::try_from(s.device_errors).unwrap_or(i64::MAX),
+            device_rebuilds: i64::try_from(s.device_rebuilds).unwrap_or(i64::MAX),
         }
     }
 
