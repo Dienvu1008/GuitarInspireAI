@@ -124,6 +124,13 @@ class _DriverState extends ConsumerState<_Driver> with WidgetsBindingObserver {
       final s = ref.read(transportProvider);
       final advancing = s.tick != _lastTick;
       _lastTick = s.tick;
+      final st = ref.read(playbackServiceProvider).engineStats();
+      _log(
+        'stats latency_us=${st.outputLatencyUs} callbacks=${st.callbacks} '
+        'late=${st.lateCallbacks} max_gap_us=${st.maxIntervalUs} '
+        'max_cb_us=${st.maxCallbackUs} errors=${st.deviceErrors} '
+        'rebuilds=${st.deviceRebuilds} rate=${st.sampleRate}',
+      );
       _log(
         't=${_clock.elapsed.inSeconds}s tick=${s.tick} advancing=$advancing '
         'playing=${s.playing} message=${s.message}',

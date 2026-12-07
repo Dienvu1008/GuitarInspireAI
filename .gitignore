@@ -36,3 +36,6 @@ Thumbs.db
 
 # Python bytecode cache from the sf2-trim tooling
 tools/sf2-trim/__pycache__/
+
+# Gradle cache of the mc_ffi Android plugin (generated)
+packages/mc_ffi/android/.gradle/

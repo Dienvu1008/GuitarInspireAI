@@ -505,6 +505,25 @@ pub struct PositionDto {
     pub state: PlaybackStateDto,
 }
 
+/// Counters of the audio engine for benchmarks and device runs (ADR-044 L2 and L3), not
+/// for the UI. All fields are `i64` for Dart `int` (ADR-005 amendment 2: never `u64`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EngineStatsDto {
+    /// Output latency the system reports for the stream, in microseconds, as of the last
+    /// callback (0 before the first one).
+    pub output_latency_us: i64,
+    pub sample_rate: i64,
+    pub callbacks: i64,
+    /// Callbacks that came more than 1.5 periods after the previous one (an under-run proxy).
+    pub late_callbacks: i64,
+    /// The longest gap between two callbacks, in microseconds.
+    pub max_interval_us: i64,
+    /// The longest time one callback took, in microseconds.
+    pub max_callback_us: i64,
+    pub device_errors: i64,
+    pub device_rebuilds: i64,
+}
+
 /// A tuner reading for the UI (ADR-029). `hz` and `cents` are `f64` for Dart `double`;
 /// `string` is the 1-based nearest open string of the active track (0 when no match).
 /// `clarity` 0..1; `has_pitch` false means no confident pitch right now (show "—").
