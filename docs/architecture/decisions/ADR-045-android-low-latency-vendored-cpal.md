@@ -1,6 +1,6 @@
 # ADR-045 Low-latency audio on Android: a vendored cpal with a one-function patch
 
-Status: Proposed (written 2026-12-07 for slice 7-3 of Phase 7; the decision is the user's). Criteria L1 to L4 are those of [ADR-044](ADR-044-phase-7-android-scope-and-criteria.md).
+Status: Accepted (user, 2026-12-07). Written the same day for slice 7-3 of Phase 7. Criteria L1 to L4 are those of [ADR-044](ADR-044-phase-7-android-scope-and-criteria.md).
 
 Date: 2026-12-07
 
