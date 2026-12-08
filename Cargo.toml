@@ -9,7 +9,7 @@ members = ["xtask", "crates/*"]
 # `spikes` are throwaway. `fuzz` is the cargo-fuzz crate (FF-15, ADR-023): it needs
 # nightly and libfuzzer-sys, so it stays out of the production workspace and its
 # dependency is not part of the FF-01 matrix or the cargo-deny scan.
-exclude = ["spikes", "fuzz"]
+exclude = ["spikes", "fuzz", "third_party"]
 
 [workspace.package]
 edition = "2024"
@@ -88,3 +88,7 @@ todo = "warn"
 
 [profile.bench]
 debug = true
+
+# EXPERIMENT (ADR-045): cpal 0.18.2 with the low-latency AAudio mode always requested on Android.
+[patch.crates-io]
+cpal = { path = "third_party/cpal" }

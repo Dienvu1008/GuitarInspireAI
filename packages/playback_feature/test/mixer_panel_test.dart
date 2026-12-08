@@ -2,7 +2,8 @@ import 'package:core_bridge/testing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:core_bridge/core_bridge.dart' show PlaybackService, PositionDto;
+import 'package:core_bridge/core_bridge.dart'
+    show EngineStatsDto, PlaybackService, PositionDto;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playback_feature/playback_feature.dart';
 
@@ -262,6 +263,9 @@ class _ReversingService implements PlaybackService {
   Future<void> refreshAfterEdit() => inner.refreshAfterEdit();
   @override
   PositionDto position() => inner.position();
+
+  @override
+  EngineStatsDto engineStats() => inner.engineStats();
   @override
   String? get lastError => inner.lastError;
   @override

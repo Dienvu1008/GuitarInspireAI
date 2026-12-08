@@ -5,7 +5,7 @@ import 'document_service.dart';
 import 'fake_document_service.dart';
 import 'generated/api/midi.dart' show ExportReportDto, ExportResult, ImportReportDto;
 import 'generated/api/types.dart'
-    show ApiError, PlaybackStateDto, PositionDto;
+    show ApiError, EngineStatsDto, PlaybackStateDto, PositionDto;
 import 'playback_service.dart';
 
 /// In-memory stand-in for the Rust playback engine, for widget tests (no audio device).
@@ -166,6 +166,18 @@ final class FakePlaybackService implements PlaybackService {
 
   @override
   PositionDto position() => _snapshot();
+
+  @override
+  EngineStatsDto engineStats() => const EngineStatsDto(
+    outputLatencyUs: 0,
+    sampleRate: 0,
+    callbacks: 0,
+    lateCallbacks: 0,
+    maxIntervalUs: 0,
+    maxCallbackUs: 0,
+    deviceErrors: 0,
+    deviceRebuilds: 0,
+  );
 
   @override
   String? get lastError => _error;

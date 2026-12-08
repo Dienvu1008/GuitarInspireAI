@@ -44,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1907665793;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2023913343;
 
 // Section: executor
 
@@ -2048,6 +2048,53 @@ fn wire__crate__api__engine__EngineHandle_start_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__engine__EngineHandle_stats_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "EngineHandle_stats",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EngineHandle>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Ok::<_, ()>(crate::api::engine::EngineHandle::stats(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -4100,6 +4147,30 @@ impl SseDecode for crate::api::types::DurationDto {
             base: var_base,
             dots: var_dots,
             tuplet: var_tuplet,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::EngineStatsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_outputLatencyUs = <i64>::sse_decode(deserializer);
+        let mut var_sampleRate = <i64>::sse_decode(deserializer);
+        let mut var_callbacks = <i64>::sse_decode(deserializer);
+        let mut var_lateCallbacks = <i64>::sse_decode(deserializer);
+        let mut var_maxIntervalUs = <i64>::sse_decode(deserializer);
+        let mut var_maxCallbackUs = <i64>::sse_decode(deserializer);
+        let mut var_deviceErrors = <i64>::sse_decode(deserializer);
+        let mut var_deviceRebuilds = <i64>::sse_decode(deserializer);
+        return crate::api::types::EngineStatsDto {
+            output_latency_us: var_outputLatencyUs,
+            sample_rate: var_sampleRate,
+            callbacks: var_callbacks,
+            late_callbacks: var_lateCallbacks,
+            max_interval_us: var_maxIntervalUs,
+            max_callback_us: var_maxCallbackUs,
+            device_errors: var_deviceErrors,
+            device_rebuilds: var_deviceRebuilds,
         };
     }
 }
@@ -6247,26 +6318,26 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         40 => wire__crate__api__engine__EngineHandle_start_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__engine__EngineHandle_stop_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__tuner__TunerHandle_start_impl(port, ptr, rust_vec_len, data_len),
-        56 => {
+        42 => wire__crate__api__engine__EngineHandle_stop_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__tuner__TunerHandle_start_impl(port, ptr, rust_vec_len, data_len),
+        57 => {
             wire__crate__api__guitarpro__export_guitar_pro_impl(port, ptr, rust_vec_len, data_len)
         }
-        57 => wire__crate__api__midi__export_midi_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__musicxml__export_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__pdf__export_pdf_impl(port, ptr, rust_vec_len, data_len),
-        62 => {
+        58 => wire__crate__api__midi__export_midi_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__musicxml__export_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__pdf__export_pdf_impl(port, ptr, rust_vec_len, data_len),
+        63 => {
             wire__crate__api__guitarpro__import_guitar_pro_impl(port, ptr, rust_vec_len, data_len)
         }
-        63 => wire__crate__api__midi__import_midi_impl(port, ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__info__init_app_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__layout__notation_staff_dto_default_impl(
+        64 => wire__crate__api__midi__import_midi_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__info__init_app_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__layout__notation_staff_dto_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        70 => wire__crate__api__pattern_grid__techniques_dto_default_impl(
+        71 => wire__crate__api__pattern_grid__techniques_dto_default_impl(
             port,
             ptr,
             rust_vec_len,
@@ -6364,61 +6435,62 @@ fn pde_ffi_dispatcher_sync_impl(
         }
         30 => wire__crate__api__engine__EngineHandle_last_error_impl(ptr, rust_vec_len, data_len),
         32 => wire__crate__api__engine__EngineHandle_position_impl(ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__guitarpro__GuitarProImportResult_auto_accessor_get_document_impl(
+        41 => wire__crate__api__engine__EngineHandle_stats_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__guitarpro__GuitarProImportResult_auto_accessor_get_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        43 => wire__crate__api__guitarpro__GuitarProImportResult_auto_accessor_get_report_impl(
+        44 => wire__crate__api__guitarpro__GuitarProImportResult_auto_accessor_get_report_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        44 => wire__crate__api__guitarpro__GuitarProImportResult_auto_accessor_set_document_impl(
+        45 => wire__crate__api__guitarpro__GuitarProImportResult_auto_accessor_set_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        45 => wire__crate__api__guitarpro__GuitarProImportResult_auto_accessor_set_report_impl(
+        46 => wire__crate__api__guitarpro__GuitarProImportResult_auto_accessor_set_report_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        46 => wire__crate__api__midi__ImportResult_auto_accessor_get_document_impl(
+        47 => wire__crate__api__midi__ImportResult_auto_accessor_get_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        47 => wire__crate__api__midi__ImportResult_auto_accessor_get_report_impl(
+        48 => wire__crate__api__midi__ImportResult_auto_accessor_get_report_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => wire__crate__api__midi__ImportResult_auto_accessor_set_document_impl(
+        49 => wire__crate__api__midi__ImportResult_auto_accessor_set_document_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        49 => wire__crate__api__midi__ImportResult_auto_accessor_set_report_impl(
+        50 => wire__crate__api__midi__ImportResult_auto_accessor_set_report_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        50 => wire__crate__api__tuner__TunerHandle_failed_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__tuner__TunerHandle_reading_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__tuner__TunerHandle_stop_impl(ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__info__core_version_impl(ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__layout__default_metrics_impl(ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__pattern_grid__gestures_impl(ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__guitarpro__guitar_pro_export_extension_supported_impl(
+        51 => wire__crate__api__tuner__TunerHandle_failed_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__tuner__TunerHandle_reading_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__tuner__TunerHandle_stop_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__info__core_version_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__layout__default_metrics_impl(ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__pattern_grid__gestures_impl(ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__guitarpro__guitar_pro_export_extension_supported_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        66 => wire__crate__api__pattern_grid__pattern_grid_impl(ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__pattern__patterns_impl(ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__pattern__preview_pattern_impl(ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__pattern__sample_pattern_impl(ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__pattern_grid__pattern_grid_impl(ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__pattern__patterns_impl(ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__pattern__preview_pattern_impl(ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__pattern__sample_pattern_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -7043,6 +7115,33 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DurationDto>
     for crate::api::types::DurationDto
 {
     fn into_into_dart(self) -> crate::api::types::DurationDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::EngineStatsDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.output_latency_us.into_into_dart().into_dart(),
+            self.sample_rate.into_into_dart().into_dart(),
+            self.callbacks.into_into_dart().into_dart(),
+            self.late_callbacks.into_into_dart().into_dart(),
+            self.max_interval_us.into_into_dart().into_dart(),
+            self.max_callback_us.into_into_dart().into_dart(),
+            self.device_errors.into_into_dart().into_dart(),
+            self.device_rebuilds.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::EngineStatsDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::EngineStatsDto>
+    for crate::api::types::EngineStatsDto
+{
+    fn into_into_dart(self) -> crate::api::types::EngineStatsDto {
         self
     }
 }
@@ -9203,6 +9302,20 @@ impl SseEncode for crate::api::types::DurationDto {
         <u8>::sse_encode(self.base, serializer);
         <u8>::sse_encode(self.dots, serializer);
         <Option<crate::api::types::TupletDto>>::sse_encode(self.tuplet, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::EngineStatsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.output_latency_us, serializer);
+        <i64>::sse_encode(self.sample_rate, serializer);
+        <i64>::sse_encode(self.callbacks, serializer);
+        <i64>::sse_encode(self.late_callbacks, serializer);
+        <i64>::sse_encode(self.max_interval_us, serializer);
+        <i64>::sse_encode(self.max_callback_us, serializer);
+        <i64>::sse_encode(self.device_errors, serializer);
+        <i64>::sse_encode(self.device_rebuilds, serializer);
     }
 }
 

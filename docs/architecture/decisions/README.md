@@ -87,3 +87,4 @@ Related documents: links
 | [ADR-042](ADR-042-android-context-jni-exception.md) | Unsafe exception for the Android context in mc-ffi (extends ADR-022 and ADR-027; spike S12) | Accepted (2026-11-30) |
 | [ADR-043](ADR-043-pin-public-api-nightly.md) | Pin the nightly used by the public-API check FF-22 (replaces the 2026-11-11 choice to leave it unpinned) | Accepted (2026-11-30) |
 | [ADR-044](ADR-044-phase-7-android-scope-and-criteria.md) | Phase 7 (Android): scope of the first mobile release, slices 7-1 to 7-6 and acceptance criteria | Accepted (2026-11-30) |
+| [ADR-045](ADR-045-android-low-latency-vendored-cpal.md) | Low-latency audio on Android: a vendored cpal with a one-function patch (Phase 7, slice 7-3) | Accepted (2026-12-07) |

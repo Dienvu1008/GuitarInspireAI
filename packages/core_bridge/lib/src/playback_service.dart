@@ -1,5 +1,6 @@
 import 'generated/api/midi.dart' show ExportResult, ImportReportDto;
-import 'generated/api/types.dart' show PlaybackStateDto, PositionDto;
+import 'generated/api/types.dart'
+    show EngineStatsDto, PlaybackStateDto, PositionDto;
 
 import 'document_service.dart';
 
@@ -47,6 +48,10 @@ abstract interface class PlaybackService {
 
   /// The current position (one-off query).
   PositionDto position();
+
+  /// Counters of the audio engine (output latency, late callbacks, device rebuilds) for
+  /// benchmarks and device runs (ADR-044 L2 and L3). A fake returns zeros.
+  EngineStatsDto engineStats();
 
   /// Why playback is not working, if it is not (missing SoundFont, lost device);
   /// `null` when all is well.

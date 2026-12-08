@@ -4,7 +4,7 @@ import 'document_service.dart';
 import 'generated/api/document.dart' show DocumentHandle;
 import 'generated/api/engine.dart';
 import 'generated/api/midi.dart' as midi;
-import 'generated/api/types.dart' show PositionDto;
+import 'generated/api/types.dart' show EngineStatsDto, PositionDto;
 import 'playback_service.dart';
 import 'rust_document_service.dart'
     show rustDocumentHandle, rustServiceFromHandle;
@@ -106,6 +106,9 @@ final class RustPlaybackService implements PlaybackService {
 
   @override
   PositionDto position() => _engine.position();
+
+  @override
+  EngineStatsDto engineStats() => _engine.stats();
 
   @override
   String? get lastError => _engine.lastError();

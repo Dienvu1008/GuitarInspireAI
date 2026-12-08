@@ -200,3 +200,24 @@ Invalid runs, kept for honesty: P1 run 1 (19:31) had the screen on again after 7
 Effort (a record, not a check): agent time about 2 h 40 min (from 18:50 to 08:05, with the device runs and 3 builds of the probe); the user's time was about 1 h (listening for three 10-minute runs, the P2 and P3 steps, and the P4 and P7 steps); calendar time the same day.
 
 Open from this slice: P7 (a quiet room, and a better gate than the clarity floor alone, for example a level or stability gate in `mc-dsp`; this is a musical-rule question for the Rust core, GR-05, so it needs its own decision), and a phone call for P2.
+### 11.3 Slice 7-3 (low latency), 2026-12-07
+The decision is [ADR-045](ADR-045-android-low-latency-vendored-cpal.md), accepted by the user on 2026-12-07: a vendored cpal 0.18.2 in `third_party/cpal` with a patch that requests the AAudio low-latency mode for output streams only. The code adds `EngineHandle.stats()` (`EngineStatsDto`) and `PlaybackService.engineStats()` as the measuring tool.
+
+| Id | Result | Evidence |
+|---|---|---|
+| L1 | Met | ADR-045 compares four options (the `realtime` feature, the vendored patch, an own AAudio layer on `ndk`, and the shared mode) with licenses, `unsafe` and maintenance, and was accepted before the merge. |
+| L2 | Met | Output latency reported by the system for our stream: **24.7 to 26.6 ms** (S12: 225 to 245 ms). The stream is an exclusive-MMAP shared stream (burst 96 frames, buffer 1 536 frames). |
+| L3 | Met | 10 minutes of the 150-bar score: AAudio XRuns 0 at all 10 samples, 302 059 callbacks, 0 device errors, 0 rebuilds; the user heard no click, dropout or distortion. The engine's late-callback proxy was 1.18 % (longest gap 5.8 ms, longest callback 3.9 ms against a 2 ms period), with no effect on the sound. |
+| L4 | Met | `cargo deny check` and `cargo xtask fitness all` pass; no new dependency, no new `unsafe`; the Android CI job builds with the patch; CI #157 passes all five jobs. |
+
+Checks beyond the criteria:
+- **P3 again with the low-latency stream:** headset connected and disconnected during playback: 2 errors and 2 rebuilds counted, the music never stopped (the user confirmed both times); latency while on the headset 172 to 380 ms (the Bluetooth link), back to 23.7 to 26.6 ms after.
+- **A regression found and removed:** with the mode requested for input streams too, the tuner started but read no pitch while strings were played. With the mode on output only, the same probe read 1 265 values in 90 s, all six open strings on the right string and no octave error. The input stream keeps the system default.
+
+Other findings of this slice:
+- Two CI failures that were not caused by the slice, found while merging, and fixed on `main` without loosening `deny.toml`: `pin-project-lite` 0.2.17 was yanked (now 0.2.19), and `serde_json` 1.0.154 has RUSTSEC-2026-0650 (now 1.0.157; the workspace pin `=1.0.154` had to move). Local `cargo-deny` did not show either one at first (a stale advisory database, and no yank lookup), so a CI run is the real check.
+- Wireless `adb` dropped the connection several times during long measurements; use the USB cable for runs that take minutes.
+
+Effort (a record, not a check): agent time was not recorded precisely, because the session was interrupted twice and the clock moved by several days between interruptions. Calendar time: from 2026-11-30 (branch created) to 2026-12-07 (merge). The user's time: two 10-minute listening runs, the Bluetooth check, two guitar runs, and the decisions.
+
+Open from this slice: P7 (a quiet room, as before) and an upstream request to cpal for a performance-mode option, after which `third_party/cpal` is deleted.
