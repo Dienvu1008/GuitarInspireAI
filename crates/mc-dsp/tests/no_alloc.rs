@@ -18,6 +18,30 @@ fn frame(hz: f32, n: usize) -> Vec<f32> {
         .collect()
 }
 
+/// ADR-047: the high-pass and the reading gate run in the same loop and must not
+/// allocate either.
+#[test]
+fn highpass_and_gate_do_not_allocate() {
+    use mc_dsp::{GateConfig, HighPass, TunerGate};
+    let config = DetectorConfig::guitar(SR);
+    let mut det = PitchDetector::new(config);
+    let mut hp = HighPass::new(45.0, SR);
+    let mut gate = TunerGate::new(GateConfig::guitar());
+    let tone = frame(110.0, config.window);
+    let silence = vec![0.0f32; config.window];
+    let mut buf = vec![0.0f32; config.window];
+    for i in 0..256usize {
+        let src: &[f32] = if (i / 20) % 2 == 0 { &silence } else { &tone };
+        buf.copy_from_slice(src);
+        let r = assert_no_alloc(|| {
+            hp.process_slice(&mut buf);
+            let est = det.process(&buf);
+            gate.update(PitchDetector::rms(&buf), est, 512.0 / SR)
+        });
+        std::hint::black_box(r);
+    }
+}
+
 #[test]
 fn process_does_not_allocate() {
     let config = DetectorConfig::guitar(SR);

@@ -1,4 +1,24 @@
 pub mod mc_dsp
+pub enum mc_dsp::GateState
+pub mc_dsp::GateState::Armed
+pub mc_dsp::GateState::Closed
+pub mc_dsp::GateState::Locked
+impl core::clone::Clone for mc_dsp::GateState
+pub fn mc_dsp::GateState::clone(&self) -> Self
+impl core::cmp::Eq for mc_dsp::GateState
+impl core::cmp::PartialEq for mc_dsp::GateState
+pub fn mc_dsp::GateState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_dsp::GateState
+pub fn mc_dsp::GateState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_dsp::GateState
+impl core::marker::StructuralPartialEq for mc_dsp::GateState
+impl core::marker::Freeze for mc_dsp::GateState
+impl core::marker::Send for mc_dsp::GateState
+impl core::marker::Sync for mc_dsp::GateState
+impl core::marker::Unpin for mc_dsp::GateState
+impl core::marker::UnsafeUnpin for mc_dsp::GateState
+impl core::panic::unwind_safe::RefUnwindSafe for mc_dsp::GateState
+impl core::panic::unwind_safe::UnwindSafe for mc_dsp::GateState
 pub struct mc_dsp::DetectorConfig
 pub mc_dsp::DetectorConfig::clarity_gate: f32
 pub mc_dsp::DetectorConfig::max_hz: f32
@@ -38,6 +58,74 @@ impl core::marker::Unpin for mc_dsp::Estimate
 impl core::marker::UnsafeUnpin for mc_dsp::Estimate
 impl core::panic::unwind_safe::RefUnwindSafe for mc_dsp::Estimate
 impl core::panic::unwind_safe::UnwindSafe for mc_dsp::Estimate
+pub struct mc_dsp::GateConfig
+pub mc_dsp::GateConfig::arm_frames: usize
+pub mc_dsp::GateConfig::close_db: f32
+pub mc_dsp::GateConfig::drift_cents: f32
+pub mc_dsp::GateConfig::floor_rise_db_per_s: f32
+pub mc_dsp::GateConfig::highpass_hz: f32
+pub mc_dsp::GateConfig::hold_frames: usize
+pub mc_dsp::GateConfig::min_level_db: f32
+pub mc_dsp::GateConfig::onset_db: f32
+pub mc_dsp::GateConfig::onset_frames: usize
+pub mc_dsp::GateConfig::open_db: f32
+pub mc_dsp::GateConfig::stable_cents: f32
+pub mc_dsp::GateConfig::stable_frames: usize
+pub mc_dsp::GateConfig::track_cents: f32
+impl mc_dsp::GateConfig
+pub fn mc_dsp::GateConfig::guitar() -> Self
+impl core::clone::Clone for mc_dsp::GateConfig
+pub fn mc_dsp::GateConfig::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_dsp::GateConfig
+pub fn mc_dsp::GateConfig::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_dsp::GateConfig
+pub fn mc_dsp::GateConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_dsp::GateConfig
+impl core::marker::StructuralPartialEq for mc_dsp::GateConfig
+impl core::marker::Freeze for mc_dsp::GateConfig
+impl core::marker::Send for mc_dsp::GateConfig
+impl core::marker::Sync for mc_dsp::GateConfig
+impl core::marker::Unpin for mc_dsp::GateConfig
+impl core::marker::UnsafeUnpin for mc_dsp::GateConfig
+impl core::panic::unwind_safe::RefUnwindSafe for mc_dsp::GateConfig
+impl core::panic::unwind_safe::UnwindSafe for mc_dsp::GateConfig
+pub struct mc_dsp::GatedReading
+pub mc_dsp::GatedReading::clarity: f32
+pub mc_dsp::GatedReading::hz: core::option::Option<f32>
+pub mc_dsp::GatedReading::state: mc_dsp::GateState
+impl core::clone::Clone for mc_dsp::GatedReading
+pub fn mc_dsp::GatedReading::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_dsp::GatedReading
+pub fn mc_dsp::GatedReading::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_dsp::GatedReading
+pub fn mc_dsp::GatedReading::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_dsp::GatedReading
+impl core::marker::StructuralPartialEq for mc_dsp::GatedReading
+impl core::marker::Freeze for mc_dsp::GatedReading
+impl core::marker::Send for mc_dsp::GatedReading
+impl core::marker::Sync for mc_dsp::GatedReading
+impl core::marker::Unpin for mc_dsp::GatedReading
+impl core::marker::UnsafeUnpin for mc_dsp::GatedReading
+impl core::panic::unwind_safe::RefUnwindSafe for mc_dsp::GatedReading
+impl core::panic::unwind_safe::UnwindSafe for mc_dsp::GatedReading
+pub struct mc_dsp::HighPass
+impl mc_dsp::HighPass
+pub fn mc_dsp::HighPass::new(f32, f32) -> Self
+pub fn mc_dsp::HighPass::process(&mut self, f32) -> f32
+pub fn mc_dsp::HighPass::process_slice(&mut self, &mut [f32])
+pub fn mc_dsp::HighPass::reset(&mut self)
+impl core::clone::Clone for mc_dsp::HighPass
+pub fn mc_dsp::HighPass::clone(&self) -> Self
+impl core::fmt::Debug for mc_dsp::HighPass
+pub fn mc_dsp::HighPass::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_dsp::HighPass
+impl core::marker::Freeze for mc_dsp::HighPass
+impl core::marker::Send for mc_dsp::HighPass
+impl core::marker::Sync for mc_dsp::HighPass
+impl core::marker::Unpin for mc_dsp::HighPass
+impl core::marker::UnsafeUnpin for mc_dsp::HighPass
+impl core::panic::unwind_safe::RefUnwindSafe for mc_dsp::HighPass
+impl core::panic::unwind_safe::UnwindSafe for mc_dsp::HighPass
 pub struct mc_dsp::PitchDetector
 impl mc_dsp::PitchDetector
 pub fn mc_dsp::PitchDetector::config(&self) -> &mc_dsp::DetectorConfig
@@ -53,4 +141,25 @@ impl core::marker::Unpin for mc_dsp::PitchDetector
 impl core::marker::UnsafeUnpin for mc_dsp::PitchDetector
 impl !core::panic::unwind_safe::RefUnwindSafe for mc_dsp::PitchDetector
 impl !core::panic::unwind_safe::UnwindSafe for mc_dsp::PitchDetector
+pub struct mc_dsp::TunerGate
+impl mc_dsp::TunerGate
+pub fn mc_dsp::TunerGate::config(&self) -> &mc_dsp::GateConfig
+pub fn mc_dsp::TunerGate::floor_db(&self) -> core::option::Option<f32>
+pub fn mc_dsp::TunerGate::new(mc_dsp::GateConfig) -> Self
+pub fn mc_dsp::TunerGate::reset(&mut self)
+pub fn mc_dsp::TunerGate::state(&self) -> mc_dsp::GateState
+pub fn mc_dsp::TunerGate::update(&mut self, f32, mc_dsp::Estimate, f32) -> mc_dsp::GatedReading
+impl core::clone::Clone for mc_dsp::TunerGate
+pub fn mc_dsp::TunerGate::clone(&self) -> Self
+impl core::fmt::Debug for mc_dsp::TunerGate
+pub fn mc_dsp::TunerGate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for mc_dsp::TunerGate
+impl core::marker::Send for mc_dsp::TunerGate
+impl core::marker::Sync for mc_dsp::TunerGate
+impl core::marker::Unpin for mc_dsp::TunerGate
+impl core::marker::UnsafeUnpin for mc_dsp::TunerGate
+impl core::panic::unwind_safe::RefUnwindSafe for mc_dsp::TunerGate
+impl core::panic::unwind_safe::UnwindSafe for mc_dsp::TunerGate
+pub const mc_dsp::MAX_ONSET_FRAMES: usize
+pub const mc_dsp::MAX_STABLE_FRAMES: usize
 pub fn mc_dsp::cents(f32, f32) -> f32

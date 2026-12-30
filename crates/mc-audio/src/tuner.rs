@@ -18,7 +18,7 @@
 
 use crate::error::AudioError;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use mc_dsp::{DetectorConfig, PitchDetector};
+use mc_dsp::{DetectorConfig, GateConfig, HighPass, PitchDetector, TunerGate};
 use rtrb::RingBuffer;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
@@ -211,12 +211,18 @@ fn tuner_loop(
     let window = config.window;
     let hop = window / 4; // ~25 Hz updates at 2048/48k
     let mut detector = PitchDetector::new(config);
+    // ADR-047: a high-pass on the sample stream, and a reading gate over the windows
+    // (onset, stability, level hysteresis), so steady noise is not read as a pitch.
+    let gate_config = GateConfig::guitar();
+    let mut highpass = HighPass::new(gate_config.highpass_hz, sample_rate as f32);
+    let mut gate = TunerGate::new(gate_config);
+    let frame_seconds = hop as f32 / sample_rate.max(1) as f32;
     let mut buf: Vec<f32> = Vec::with_capacity(window * 2);
     let mut frame: Vec<f32> = vec![0.0; window];
 
     while !stop.load(Relaxed) {
         while let Ok(s) = consumer.pop() {
-            buf.push(s);
+            buf.push(highpass.process(s));
             if buf.len() > window * 4 {
                 let drop = buf.len() - window * 2;
                 buf.drain(..drop);
@@ -224,7 +230,8 @@ fn tuner_loop(
         }
         while buf.len() >= window {
             frame.copy_from_slice(&buf[..window]);
-            let est = detector.process(&frame);
+            let raw = detector.process(&frame);
+            let est = gate.update(PitchDetector::rms(&frame), raw, frame_seconds);
             shared
                 .hz_bits
                 .store(est.hz.unwrap_or(f32::NAN).to_bits(), Relaxed);

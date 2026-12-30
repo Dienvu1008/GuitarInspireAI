@@ -245,3 +245,7 @@ Done under the autonomous mission authorization, without a device. Design in [AD
 - Done: open, Save, Save As (system create-document dialog), imports and exports through SAF. Working copies; write-back after save; every error shown as a status message.
 - Verified: 18 contract tests in `app_platform`, 4 controller tests in `editor_feature`, and `:app:compileDebugKotlin` locally.
 - **Not verified:** any of it on a device (Hardware Validation Backlog, SAF). Autosave on Android and its budget are not measured.
+
+### 11.6 P7 (tuner noise), part 1: 2026-12-30
+
+A reading gate in `mc-dsp` ([ADR-047](ADR-047-tuner-noise-gate.md)) rejects steady and swelling engine-like noise, white noise and clicks on synthetic signals, with clean accuracy and latency unchanged within the ADR-029 bands (first reading 76 ms). **P7 stays open:** it is a device criterion, and the phone has not run the new chain.

@@ -14,6 +14,7 @@ Related documents: [README.md](README.md), [implementation-phases.md](implementa
   lower-end CPUs or different audio devices is unverified.
 
 ## Tuner
+- Since 2026-12-30 a reading gate ([ADR-047](../architecture/decisions/ADR-047-tuner-noise-gate.md)) shows a pitch only after an attack, once it is stable. Steady noise, engine noise and clicks give no reading on synthetic signals. A note that starts without an attack (a slow swell) is not read. The gate is not yet checked with a real microphone.
 
 - The tuner's accuracy is confirmed on **synthetic** signals (within ~0.02 cents across
   E2..E6, allocation-free). **Real-guitar recordings have not been measured**: the

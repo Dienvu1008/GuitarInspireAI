@@ -89,3 +89,4 @@ Related documents: links
 | [ADR-044](ADR-044-phase-7-android-scope-and-criteria.md) | Phase 7 (Android): scope of the first mobile release, slices 7-1 to 7-6 and acceptance criteria | Accepted (2026-11-30) |
 | [ADR-045](ADR-045-android-low-latency-vendored-cpal.md) | Low-latency audio on Android: a vendored cpal with a one-function patch (Phase 7, slice 7-3) | Accepted (2026-12-07) |
 | [ADR-046](ADR-046-android-storage-access-framework.md) | Android files through the Storage Access Framework: a documents channel and working copies (Phase 7, slice 7-5) | Accepted (autonomous mission authorization, 2026-12-30) |
+| [ADR-047](ADR-047-tuner-noise-gate.md) | Tuner input conditioning and reading gate: a 45 Hz high-pass and an onset, stability and level gate (Phase 7, P7; synthetic evidence) | Accepted (autonomous mission authorization, 2026-12-30) |

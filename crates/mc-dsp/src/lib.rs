@@ -13,6 +13,11 @@
 //!
 //! [`process`]: PitchDetector::process
 
+mod gate;
+pub use gate::{
+    GateConfig, GateState, GatedReading, HighPass, MAX_ONSET_FRAMES, MAX_STABLE_FRAMES, TunerGate,
+};
+
 use realfft::num_complex::Complex32;
 use realfft::{ComplexToReal, RealFftPlanner, RealToComplex};
 use std::sync::Arc;
