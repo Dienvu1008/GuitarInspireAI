@@ -50,7 +50,7 @@ skrifa = "=0.50.0"
 subsetter = { version = "=0.2.6", default-features = false }
 # mc-pdf only (ADR-041 decision 5 and section 12): PDF writing and content-stream
 # compression. pdf-writer MIT OR Apache-2.0; miniz_oxide MIT OR Zlib OR Apache-2.0.
-pdf-writer = "=0.15.0"
+pdf-writer = "=0.16.0"
 miniz_oxide = "=0.9.1"
 # mc-audio only (FF-02 wrapper bans, ADR-007). Versions validated by spike S2.
 # cpal without the `realtime` feature (MPL-2.0 audio_thread_priority is banned, ADR-015).
