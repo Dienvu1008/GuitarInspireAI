@@ -15,3 +15,4 @@
 | 2026-12-30 | U4/U5 preparation | integration_test/compact_test.dart passes on Windows at phone size with the real core; device procedures in phase-7-device-validation.md |
 | 2026-12-30 | 7-5 F2 and F5 | The first SAF write-back could truncate the user's file on a failed write; now read, write, verify, restore. Size limit 256 MiB. 22 contract tests |
 | 2026-12-30 | Two down-stem voices | separate_down_voices; the check found stems crossing heads at a third; fixture three_voices |
+| 2026-12-30 | CI fix and merge | The bridge job failed (#181 to #183): a second integration-test file in one run cannot attach on Windows. One invocation per file; ci #184 green on all jobs; main at 0630250 |
