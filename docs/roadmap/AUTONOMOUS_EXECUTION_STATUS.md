@@ -1,6 +1,6 @@
 # Autonomous execution status
 
-Updated 2026-12-30. Every claim below comes from a command run in the session or from a document in this repository. Statuses are kept apart: **Impl** (implemented), **Auto** (automated tests pass locally), **CI** (GitHub Actions green), **HW** (verified on a device), **Prod** (production ready).
+Updated 2026-12-30 (second pass). Every claim below comes from a command run in the session or from a document in this repository. Statuses are kept apart: **Impl** (implemented), **Auto** (automated tests pass locally), **CI** (GitHub Actions green), **HW** (verified on a device), **Prod** (production ready).
 
 ## Completed (with evidence)
 
@@ -13,9 +13,12 @@ Updated 2026-12-30. Every claim below comes from a command run in the session or
 | Slice 7-3 | yes | yes | yes | yes | ADR-044 section 11.3 |
 | Slice 7-4 part 1 (compact shell, edit pad) | yes | yes | see CI note | no | ADR-044 section 11.4 |
 | Dependabot configuration | yes | n/a | runs | n/a | `.github/dependabot.yml`; it opened its first PRs on 2026-12-30 |
-| serde 1.0.229 yanked: pinned to 1.0.230 | yes | yes | pending | n/a | `cargo deny check advisories` ok locally |
-| Print: track names, labels once per system, voices meeting, squeezed bars | yes | yes | pending | n/a | ADR-041 section 15 |
-| Slice 7-5 part 1: SAF open, save, Save As, imports, exports | yes | yes (22 tests) | pending | no | ADR-046, ADR-044 section 11.5 |
+| serde 1.0.229 yanked: pinned to 1.0.230 | yes | yes | yes (#174) | n/a | on main |
+| Print: track names, labels once per system, voices meeting, squeezed bars, two down-stem voices | yes | yes | yes (#174; down-stem part pending) | n/a | ADR-041 section 15 |
+| Slice 7-5 part 1: SAF open, save, Save As, imports, exports; F2 restore; F5 size | yes | yes (26 tests) | yes for part 1 (#174) | no | ADR-046, ADR-044 section 11.5 |
+| Tuner reading gate (P7 part 1) | yes | yes (G1 to G11) | yes (#175) | no | ADR-047 |
+| mc-analysis foundation (Phase 8) | yes | yes (V1 to V17, P1) | yes (#176) | n/a | ADR-048 |
+| U4/U6 integration test, U5 frame recording | yes | yes on Windows | pending | no | `app/integration_test/compact_test.dart` |
 
 ## CI note
 
@@ -32,7 +35,8 @@ CI runs #159 to #161 (`838e43e`, `588ad6e`, `6d03f31`) failed only in the cargo-
 - 7-5 rest: autosave on Android and its budget; device run.
 - 7-6 measurement and exit report.
 - iOS (deferred by the user).
-- Phases 8 to 11. No `mc-analysis` crate yet.
+- Phase 8 beyond the analysis core: ADR-013 `Candidate<T>` and `AcceptCandidate`, recording, Q-16 (the user), FFI and UI, a real-voice test set.
+- Phases 9 to 11 (research and ecosystem; not started).
 
 ## Known bugs and limits
 
@@ -70,8 +74,7 @@ Phone over USB or wireless adb. A quiet room for P7. A Guitar Pro-written fixtur
 
 ## Recommended order
 
-1. Merge the serde fix and the print fixes; check CI.
-2. 7-5 without a device: file abstraction, SAF channel, contract tests.
-3. Tuner noise gate in `mc-dsp`, with its own ADR and synthetic tests.
-4. Phase 8 `mc-analysis` foundation, with its own ADR.
-5. Other roadmap items that need no hardware.
+1. The device runs in [phase-7-device-validation.md](phase-7-device-validation.md) when the phone is back (U4, U5, U6, F1, F3, F4, P7, H2), then the Phase 7 exit report (7-6, H3).
+2. Owner decisions: Q-16 (audio in projects), where ADR-013 `Candidate<T>` and `AcceptCandidate` live, U5's 66 ms single-frame limit, and a review of the ADRs accepted under the mission authorization (046, 047, 048, and ADR-041 section 15).
+3. Then Phase 8: `Candidate<T>` and `AcceptCandidate`, recording in `mc-audio`, FFI and a vocal-analysis screen, and a real-voice test set.
+4. Phase 9 to 11 are research and ecosystem work. Each starts with a timeboxed plan and thresholds agreed with the owner (implementation-phases.md).
