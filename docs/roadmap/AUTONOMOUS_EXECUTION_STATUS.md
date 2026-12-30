@@ -49,12 +49,12 @@ CI runs #159 to #161 (`838e43e`, `588ad6e`, `6d03f31`) failed only in the cargo-
 
 ## Hardware Validation Backlog
 
-These items are deferred because the phone is unavailable. They are not failed work. None is complete until the evidence in the last column exists.
+These items are deferred because the phone is unavailable. They are not failed work. None is complete until the evidence in the last column exists. The exact procedures are in [phase-7-device-validation.md](phase-7-device-validation.md).
 
 | Item | Why hardware | Automated work done | Procedure | Expected | Evidence to close |
 |---|---|---|---|---|---|
-| U4 | Real touch input and the Android view system | Widget tests: pad intents, undo/redo, tuner release (`app/test/compact_shell_test.dart`) | Install the release APK, open a score, enter 5 notes with the pad, undo 2, redo 1, switch screens | Same score as the widget test; no crash | Screen recording or log, and the saved file |
-| U5 | Frame times depend on the GPU and the device | None yet | `flutter run --profile`, scroll TYPICAL for 30 s, record the DevTools performance timeline | p99 ≤ 33 ms (ADR-044) | Exported timeline and the p99 number |
+| U4 | Real touch input and the Android view system | Widget tests (`app/test/compact_shell_test.dart`); integration test `app/integration_test/compact_test.dart` passes on Windows at 412x915 with the real core | Install the release APK, open a score, enter 5 notes with the pad, undo 2, redo 1, switch screens | Same score as the widget test; no crash | Screen recording or log, and the saved file |
+| U5 | Frame times depend on the GPU and the device | The same integration test records frame times (Windows debug, phone-sized: build p99 6.8 ms; not U5 evidence) | `flutter run --profile`, scroll TYPICAL for 30 s, record the DevTools performance timeline | p99 ≤ 33 ms (ADR-044) | Exported timeline and the p99 number |
 | Landscape | Physical layout, insets, notch | Widget test at 800×360, no overflow | Rotate the phone on each screen | No clipped controls | Screenshots |
 | SAF | Real document providers and permissions | 22 contract tests (ADR-046) | Open and Save As through the system dialog, then reopen after a restart | File readable, persisted permission | Log and the file on the device |
 | Tuner | Real microphone and noise | Synthetic tests in `mc-dsp` | P7 procedure in ADR-044 in a quiet room, then with noise | No reading in silence; correct strings | Log of readings |
