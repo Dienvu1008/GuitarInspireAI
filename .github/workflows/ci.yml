@@ -131,6 +131,13 @@ jobs:
           dart analyze --fatal-infos
           flutter test
 
+      - name: app_platform analysis and tests (ADR-046 SAF contract)
+        working-directory: packages/app_platform
+        run: |
+          flutter pub get
+          dart analyze --fatal-infos
+          flutter test
+
       - name: playback_feature analysis and tests (ADR-028)
         working-directory: packages/playback_feature
         run: |
