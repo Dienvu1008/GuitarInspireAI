@@ -10,6 +10,7 @@ final class DocumentRef {
     required this.uri,
     required this.name,
     required this.writable,
+    this.size,
   });
 
   /// The `content://` URI. Opaque: only the channel reads or writes it.
@@ -20,7 +21,14 @@ final class DocumentRef {
 
   /// The app holds write permission for [uri] (persisted when the provider allows).
   final bool writable;
+
+  /// Size in bytes as the provider reports it, or null when it does not.
+  final int? size;
 }
+
+/// Largest document the app reads into memory (ADR-044 F5): far above any real
+/// project, small enough that a hostile or wrong file cannot exhaust memory.
+const int maxDocumentBytes = 256 * 1024 * 1024;
 
 /// Why a file could not be opened, read or written. Shown to the user as a status
 /// message; never a crash (ADR-046).
@@ -40,6 +48,7 @@ final class FileAccessError implements Exception {
     'io', // a read or write failed
     'busy', // another picker is already open
     'interrupted', // the activity went away before the picker returned
+    'too-large', // larger than maxDocumentBytes
   };
 
   @override
@@ -108,6 +117,7 @@ final class MethodChannelDocuments implements DocumentChannel {
       uri: uri,
       name: name is String && name.isNotEmpty ? name : 'Untitled',
       writable: map['writable'] == true,
+      size: map['size'] is int ? map['size'] as int : null,
     );
   }
 
@@ -171,7 +181,7 @@ final class SafFileDialogs implements FileDialogs, ProjectFileSync {
         '"${ref.name}" is not a GuitarInspire project (.$projectExtension).',
       );
     }
-    final bytes = await channel.read(ref.uri);
+    final bytes = await _readBounded(ref);
     final path = await _workingPath(ref.name);
     await File(path).writeAsBytes(bytes, flush: true);
     _origins[path] = ref;
@@ -190,6 +200,10 @@ final class SafFileDialogs implements FileDialogs, ProjectFileSync {
     return path;
   }
 
+  /// Writes the working copy back (ADR-046, ADR-044 F2). SAF has no atomic replace,
+  /// so the document is read first, written, and read back; if the write fails or
+  /// the read-back differs, the old content is written again and the error is
+  /// reported. The working copy, which the core saved atomically, is never touched.
   @override
   Future<void> saved(String path) async {
     final ref = _origins[path];
@@ -200,7 +214,44 @@ final class SafFileDialogs implements FileDialogs, ProjectFileSync {
         '"${ref.name}" cannot be written. Use Save As to keep your changes.',
       );
     }
-    await channel.write(ref.uri, await File(path).readAsBytes());
+    final next = await File(path).readAsBytes();
+    // A new document (Save As) is empty; an empty original is restored as empty.
+    final before = await channel.read(ref.uri);
+    FileAccessError? failure;
+    try {
+      await channel.write(ref.uri, next);
+      final back = await channel.read(ref.uri);
+      if (!_same(back, next)) {
+        failure = const FileAccessError(
+          'io',
+          'The file was not written correctly.',
+        );
+      }
+    } on FileAccessError catch (e) {
+      failure = e;
+    }
+    if (failure == null) return;
+    try {
+      await channel.write(ref.uri, before);
+    } on FileAccessError {
+      throw FileAccessError(
+        failure.code,
+        '${failure.message} The previous content could not be put back; '
+        'your changes are safe in the app. Use Save As.',
+      );
+    }
+    throw FileAccessError(
+      failure.code,
+      '${failure.message} The file was left as it was.',
+    );
+  }
+
+  static bool _same(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   @override
@@ -249,8 +300,23 @@ final class SafFileDialogs implements FileDialogs, ProjectFileSync {
   Future<List<int>?> _import() async {
     final ref = await channel.open(mimeTypes: const ['*/*']);
     if (ref == null) return null;
-    return channel.read(ref.uri);
+    return _readBounded(ref);
   }
+
+  /// Reads a chosen document, refusing one above [maxDocumentBytes]: before reading
+  /// when the provider reports its size, after reading otherwise.
+  Future<List<int>> _readBounded(DocumentRef ref) async {
+    final size = ref.size;
+    if (size != null && size > maxDocumentBytes) throw _tooLarge(ref);
+    final bytes = await channel.read(ref.uri);
+    if (bytes.length > maxDocumentBytes) throw _tooLarge(ref);
+    return bytes;
+  }
+
+  static FileAccessError _tooLarge(DocumentRef ref) => FileAccessError(
+    'too-large',
+    '"${ref.name}" is larger than ${maxDocumentBytes ~/ (1024 * 1024)} MB.',
+  );
 
   Future<String?> _export(List<int> bytes, String name, String mime) async {
     final ref = await channel.create(name: name, mimeType: mime);

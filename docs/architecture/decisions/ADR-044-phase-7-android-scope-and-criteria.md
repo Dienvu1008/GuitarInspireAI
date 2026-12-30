@@ -243,7 +243,8 @@ Done under the autonomous mission authorization, without a device. Design in [AD
 
 - Found: `file_selector_android` has no save dialog. Save As and exports threw `UnimplementedError` on Android. Its open returns a cache copy, so Save never changed the user's file. Both are replaced by the documents channel.
 - Done: open, Save, Save As (system create-document dialog), imports and exports through SAF. Working copies; write-back after save; every error shown as a status message.
-- Verified: 18 contract tests in `app_platform`, 4 controller tests in `editor_feature`, and `:app:compileDebugKotlin` locally.
+- Verified: 22 contract tests in `app_platform` (F2 forced failures and F5 oversize included), 4 controller tests in `editor_feature`, and `:app:compileDebugKotlin` locally.
+- F2 (automated part) met: a write that fails after truncation, a corrupt read-back and a failed restore are tested; the original is put back. F5 (automated part) met for size. F1, F3 and F4 need the device.
 - **Not verified:** any of it on a device (Hardware Validation Backlog, SAF). Autosave on Android and its budget are not measured.
 
 ### 11.6 P7 (tuner noise), part 1: 2026-12-30

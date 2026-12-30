@@ -40,11 +40,45 @@ final class FakeDocuments implements DocumentChannel {
     return Uint8List.fromList(bytes);
   }
 
+  /// Writes that fail after truncating the document, as mode "wt" can (ADR-044 F2).
+  int failingWrites = 0;
+
+  /// The next read-back returns this instead of the content (a provider that lost
+  /// part of a write).
+  List<int>? corruptRead;
+
   @override
   Future<void> write(String uri, List<int> bytes) async {
     if (failWrite != null) throw failWrite!;
+    if (failingWrites > 0) {
+      failingWrites--;
+      files[uri] = [];
+      throw const FileAccessError('io', 'disk full');
+    }
     writes.add(uri);
     files[uri] = List.of(bytes);
+  }
+}
+
+/// [FakeDocuments] whose read-back right after a write is corrupted once.
+final class CorruptingDocuments extends FakeDocuments {
+  bool armed = false;
+
+  @override
+  Future<void> write(String uri, List<int> bytes) async {
+    await super.write(uri, bytes);
+    armed = corruptRead != null;
+  }
+
+  @override
+  Future<Uint8List> read(String uri) async {
+    if (armed) {
+      armed = false;
+      final bad = corruptRead!;
+      corruptRead = null;
+      return Uint8List.fromList(bad);
+    }
+    return super.read(uri);
   }
 }
 
@@ -179,6 +213,87 @@ void main() {
       await expectLater(dialogs.saved(path), throwsA(isA<FileAccessError>()));
     });
 
+    test(
+      'F2: a write that fails after truncating leaves the original',
+      () async {
+        docs.files[song.uri] = [1, 2, 3];
+        docs.nextOpen = song;
+        final path = (await dialogs.pickProjectToOpen())!;
+        await File(path).writeAsBytes([9, 9, 9, 9]);
+        docs.failingWrites = 1;
+        await expectLater(
+          dialogs.saved(path),
+          throwsA(
+            isA<FileAccessError>().having(
+              (e) => e.message,
+              'message',
+              contains('left as it was'),
+            ),
+          ),
+        );
+        expect(docs.files[song.uri], [1, 2, 3]);
+        // The working copy keeps the edit for another try or Save As.
+        expect(await File(path).readAsBytes(), [9, 9, 9, 9]);
+      },
+    );
+
+    test('F2: a read-back that differs restores the original', () async {
+      final corrupting = CorruptingDocuments();
+      final d = SafFileDialogs(
+        channel: corrupting,
+        workDirectory: () async => temp.path,
+      );
+      corrupting.files[song.uri] = [1, 2, 3];
+      corrupting.nextOpen = song;
+      final path = (await d.pickProjectToOpen())!;
+      await File(path).writeAsBytes([9, 9]);
+      corrupting.corruptRead = [9];
+      await expectLater(d.saved(path), throwsA(isA<FileAccessError>()));
+      expect(corrupting.files[song.uri], [1, 2, 3]);
+    });
+
+    test('F2: when the restore fails too, the message says so', () async {
+      docs.files[song.uri] = [1];
+      docs.nextOpen = song;
+      final path = (await dialogs.pickProjectToOpen())!;
+      docs.failingWrites = 2;
+      await expectLater(
+        dialogs.saved(path),
+        throwsA(
+          isA<FileAccessError>().having(
+            (e) => e.message,
+            'message',
+            contains('could not be put back'),
+          ),
+        ),
+      );
+    });
+
+    test('F5: a document larger than the limit is refused unread', () async {
+      docs.nextOpen = const DocumentRef(
+        uri: 'content://docs/huge',
+        name: 'Huge.giproj',
+        writable: true,
+        size: maxDocumentBytes + 1,
+      );
+      await expectLater(
+        dialogs.pickProjectToOpen(),
+        throwsA(
+          isA<FileAccessError>().having((e) => e.code, 'code', 'too-large'),
+        ),
+      );
+      docs.nextOpen = const DocumentRef(
+        uri: 'content://docs/huge',
+        name: 'huge.mid',
+        writable: false,
+        size: maxDocumentBytes + 1,
+      );
+      await expectLater(
+        dialogs.pickMidiToImport(),
+        throwsA(isA<FileAccessError>()),
+      );
+    });
+
     test('a path the dialogs did not hand out is not synced', () async {
       await dialogs.saved('${temp.path}/elsewhere.giproj');
       expect(docs.writes, isEmpty);
@@ -270,12 +385,14 @@ void main() {
           'uri': 'content://x',
           'name': 'S.giproj',
           'writable': true,
+          'size': 1234,
         },
       );
       final r = await docs.open(mimeTypes: const ['*/*']);
       expect(r!.uri, 'content://x');
       expect(r.name, 'S.giproj');
       expect(r.writable, isTrue);
+      expect(r.size, 1234);
       await docs.create(name: 'N.pdf', mimeType: 'application/pdf');
       expect(calls.map((c) => c.method), ['open', 'create']);
       expect(calls[1].arguments, {

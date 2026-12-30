@@ -30,7 +30,9 @@ A Storage Access Framework (SAF) document has a `content://` URI, not a path.
    - The controller turns any `FileAccessError` into a status message. When the write-back fails, the message says "Saved here, but not to your file", and save returns false.
    - A document opened without a write grant is reported as `read-only` on Save. It is never skipped silently.
 4. **Imports** read bytes. **Exports** create a document and write the bytes. Guitar Pro export keeps the existing two-step flow: the chosen name selects the version, then `writeFile`.
-5. **No new dependency.** Only platform APIs and the existing Flutter `MethodChannel`.
+5. **Failed writes (ADR-044 F2).** SAF has no atomic replace, and mode `wt` truncates before writing. The write-back therefore reads the document first, writes, and reads it back. If the write fails or the read-back differs, it writes the old content again and reports the failure ("The file was left as it was"). If the restore fails too, the message says so and points to Save As. The working copy, saved atomically by the core, always keeps the edit. Added on 2026-12-30, after the first version was found to violate F2 when it was checked against ADR-044.
+6. **Size limit (ADR-044 F5).** The channel reports the provider's size. A document above 256 MiB (`maxDocumentBytes`) is refused (`too-large`) before it is read, or after reading when the size is unknown. A corrupted project then fails in the core's validation, with a status message.
+7. **No new dependency.** Only platform APIs and the existing Flutter `MethodChannel`.
 
 ## Alternatives
 
@@ -48,7 +50,7 @@ A Storage Access Framework (SAF) document has a `content://` URI, not a path.
 ## Verification
 
 - Dart contract tests:
-  - `packages/app_platform/test/saf_documents_test.dart` (18 tests): cancel, open copy, wrong file type, save overwrite, save as with a renamed document, read-only, failed read and write, a path the adapter did not hand out, export, import, two documents with one name, file name cleaning, and the channel codec (arguments, null replies, an empty URI, every error code, unknown codes, a missing platform side).
+  - `packages/app_platform/test/saf_documents_test.dart` (22 tests, including the F2 forced failures: truncation, a corrupt read-back, a failed restore; and F5 oversize): cancel, open copy, wrong file type, save overwrite, save as with a renamed document, read-only, failed read and write, a path the adapter did not hand out, export, import, two documents with one name, file name cleaning, and the channel codec (arguments, null replies, an empty URI, every error code, unknown codes, a missing platform side).
   - `packages/editor_feature/test/file_sync_test.dart` (4 tests): write-back after Save and Save As, a failed write-back, cancel, and picker errors.
 - The Kotlin side is built by the CI android job. **It has not run on a device.** The Hardware Validation Backlog row "SAF" lists the run: open, save, Save As, a read-only provider, and a restart.
 

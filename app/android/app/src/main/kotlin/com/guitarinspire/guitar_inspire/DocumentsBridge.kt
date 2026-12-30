@@ -111,10 +111,26 @@ class DocumentsBridge(private val activity: Activity) {
             Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
         ) == PackageManager.PERMISSION_GRANTED
         result.success(
-            mapOf("uri" to uri.toString(), "name" to displayName(uri), "writable" to writable),
+            mapOf(
+                "uri" to uri.toString(),
+                "name" to displayName(uri),
+                "writable" to writable,
+                // ADR-044 F5: Dart refuses an oversized document before reading it.
+                "size" to size(uri),
+            ),
         )
         return true
     }
+
+    /** The provider's reported size in bytes, or null when it does not say. */
+    private fun size(uri: Uri): Long? =
+        try {
+            activity.contentResolver
+                .query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+                ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
+        } catch (e: RuntimeException) {
+            null
+        }
 
     /** The activity is going away with a picker open: the call cannot complete. */
     fun onDestroy() {
