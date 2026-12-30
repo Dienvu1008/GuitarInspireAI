@@ -35,8 +35,8 @@ mc-pattern = { path = "crates/mc-pattern" }
 mc-pdf = { path = "crates/mc-pdf" }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
-zip = { version = "=9.1.3", default-features = false, features = ["deflate-flate2-zlib-rs"] }
-sha2 = { version = "=0.11.1", default-features = false }
+zip = { version = "=9.7.3", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+sha2 = { version = "=0.11.3", default-features = false }
 schemars = "=1.2.3"
 proptest = "=1.12.0"
 # mc-notation dev-dependency only (ADR-041 section 8): reads the bundled Bravura's cmap,
@@ -57,7 +57,7 @@ miniz_oxide = "=0.9.1"
 cpal = "=0.18.2"
 # S12 (Android): both are already in the lock file through cpal. mc-ffi initialises
 # ndk-context so that cpal can reach the Java audio services.
-jni = "=0.22.4"
+jni = "=0.22.5"
 ndk-context = "=0.1.1"
 rustysynth = "=1.3.8"
 rtrb = "=0.4.1"
@@ -68,12 +68,12 @@ windows-sys = { version = "=0.61.2", default-features = false, features = ["Win3
 assert_no_alloc = "=1.1.2"
 # mc-dsp only (tuner pitch detection, ADR-029). MIT OR Apache-2.0. realfft re-exports
 # rustfft; mc-dsp uses realfft for the MPM autocorrelation.
-realfft = "=3.5.0"
+realfft = "=3.5.1"
 rustfft = "=6.4.1"
 # mc-midi only (FF-02 wrapper ban, ADR-023). Unlicense.
 midly = { version = "=0.5.3", default-features = false, features = ["std"] }
 # mc-musicxml tests only: parse the exported files (ADR-033). MIT OR Apache-2.0.
-roxmltree = "=0.21.2"
+roxmltree = "=0.21.3"
 criterion = { version = "=0.8.2", default-features = false, features = ["cargo_bench_support"] }
 # mc-ffi only (FF-02 wrapper ban); version pinned with the codegen (ADR-005).
 flutter_rust_bridge = "=2.13.0"
