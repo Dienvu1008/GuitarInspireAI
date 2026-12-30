@@ -165,9 +165,15 @@ jobs:
         # save, reopen, recovery. The edit latency benchmark (app/tool) is run on the
         # reference machine, not here: CI runner timings are not comparable.
         working-directory: app
+        # One invocation per file: a second app launch in the same `flutter test` run
+        # fails to attach on Windows ("Error waiting for a debug connection").
+        # compact_test.dart is the phone layout (ADR-044 U4, U6) in a phone-sized window.
         run: |
           flutter build windows --debug
-          flutter test integration_test -d windows
+          Get-ChildItem integration_test -Filter *_test.dart | ForEach-Object {
+            flutter test "integration_test/$($_.Name)" -d windows
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
   cargo-deny:
     # cargo-deny-action is a container action and needs a Linux runner.
