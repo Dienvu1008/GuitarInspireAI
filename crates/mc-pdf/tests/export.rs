@@ -96,6 +96,12 @@ struct Expected {
     beams: Vec<[f32; 4]>,
     /// (text, centre x, baseline y, size) of every fret number.
     frets: Vec<(String, f32, f32, f32)>,
+    /// (text, centre x, centre y, size factor of the TAB size, grey) of every bar
+    /// number, marker and string name (ADR-041 section 15: bar numbers and markers
+    /// once per system; a continued part repeats the bar number).
+    labels: Vec<(String, f32, f32, f32, f32)>,
+    /// (name, right edge x, centre y) of every track name.
+    names: Vec<(String, f32, f32)>,
 }
 
 fn expected(p: &Pagination, systems: &[ScoreSystem], page: usize, tf: &TextFont) -> Expected {
@@ -106,9 +112,61 @@ fn expected(p: &Pagination, systems: &[ScoreSystem], page: usize, tf: &TextFont)
     for item in &pg.items {
         let sys = &systems[item.system];
         let offset = item.y - sys.staves[item.staves.start].top;
-        for st in &sys.staves[item.staves.clone()] {
+        let labelled = sys.staves.iter().position(|s| s.kind == StaveKind::Tab);
+        let placed = &sys.staves[item.staves.clone()];
+        let mut named: Vec<mc_score::TrackId> = Vec::new();
+        for st in placed {
+            if named.contains(&st.track) {
+                continue;
+            }
+            named.push(st.track);
+            if let Some(i) = p.outline.tracks.iter().position(|t| *t == st.track)
+                && let Some(n) = p.track_names.get(i)
+            {
+                let top = offset + st.top + st.layout.staff_top;
+                let span = match st.kind {
+                    StaveKind::Notation => 4.0 * st.layout.notation.staff_space,
+                    StaveKind::Tab => (f32::from(st.strings) - 1.0) * p.metrics.string_spacing,
+                };
+                let right = pg.body.x + p.track_name_width
+                    - mc_notation::TRACK_NAME_GAP_DIGITS * p.metrics.digit_width;
+                e.names.push((n.clone(), right, top + span / 2.0));
+            }
+        }
+        if let (Some(l), Some(f)) = (
+            labelled,
+            placed.iter().position(|s| s.kind == StaveKind::Tab),
+        ) && l < item.staves.start
+        {
+            let dy = offset + placed[f].top;
+            for g in &sys.staves[l].layout.glyphs {
+                if let GlyphKind::BarNumber { number } = g.kind {
+                    e.labels
+                        .push((number.to_string(), pg.body.x + g.x, dy + g.y, 0.75, 0.55));
+                }
+            }
+        }
+        for (si, st) in placed.iter().enumerate() {
             let (dx, dy) = (pg.body.x, offset + st.top);
             let lay = &st.layout;
+            if st.kind == StaveKind::Tab {
+                let labels = labelled == Some(item.staves.start + si);
+                for g in &lay.glyphs {
+                    let (x, y) = (dx + g.x, dy + g.y);
+                    match &g.kind {
+                        GlyphKind::BarNumber { number } if labels => {
+                            e.labels.push((number.to_string(), x, y, 0.75, 0.55));
+                        }
+                        GlyphKind::Marker { text } if labels => {
+                            e.labels.push((text.clone(), x, y, 0.9, 0.0));
+                        }
+                        GlyphKind::StringName { name, .. } => {
+                            e.labels.push((name.clone(), x, y, 0.75, 0.55));
+                        }
+                        _ => {}
+                    }
+                }
+            }
             match st.kind {
                 StaveKind::Notation => {
                     let n = &lay.notation;
@@ -286,6 +344,43 @@ fn check(name: &str, score: &Score, shown: &[ShownTrack], setup: &PageSetup) -> 
             );
             matched += 1;
         }
+        // Section 15: bar numbers, markers and string names where expected, and no
+        // other grey text (a repeated bar number on a lower track would be one).
+        let tab_size = p.metrics.digit_width / tf.digit_em;
+        let baseline = |y: f32, s: f32| y - s / 2.0 + s * tf.ascent / (tf.ascent - tf.descent);
+        let mut used = vec![false; text.len()];
+        for (s, x, y, factor, gray) in &e.labels {
+            let size = tab_size * factor;
+            let w = s.chars().count() as f32 * tf.digit_em * size;
+            let hit = text.iter().enumerate().position(|(j, (d, t))| {
+                !used[j]
+                    && d == s
+                    && close(t.gray, *gray)
+                    && close(t.size, size)
+                    && close(t.x + w / 2.0, *x)
+                    && close(t.y, baseline(*y, size))
+            });
+            let j = hit.unwrap_or_else(|| panic!("{name} page {}: label {s} at {x},{y}", i + 1));
+            used[j] = true;
+            matched += 1;
+        }
+        let grey = text.iter().filter(|(_, t)| close(t.gray, 0.55)).count();
+        let expected_grey = e.labels.iter().filter(|l| close(l.4, 0.55)).count();
+        assert_eq!(grey, expected_grey, "{name} page {}: grey labels", i + 1);
+        // Section 15: every track name, right-aligned in the name column.
+        for (s, right, y) in &e.names {
+            let w = s.chars().count() as f32 * tf.digit_em * tab_size;
+            assert!(
+                text.iter().any(|(d, t)| d == s
+                    && t.gray == 0.0
+                    && close(t.size, tab_size)
+                    && close(t.x + w, *right)
+                    && close(t.y, baseline(*y, tab_size))),
+                "{name} page {}: track name {s} at {right},{y}",
+                i + 1
+            );
+            matched += 1;
+        }
         // PD5: the footer on every page, the title on page 1 only.
         let strings: Vec<&str> = text.iter().map(|(d, _)| d.as_str()).collect();
         let footer = format!("page {} of {}", i + 1, p.page_count());
@@ -334,6 +429,68 @@ fn pd5_split_systems_and_many_pages() {
             .any(|i| i.continued())
     );
     check("large-8", &score, &both(&score), &setup);
+}
+
+/// ADR-041 section 15: track names (cut, "?" for a character the font lacks, the
+/// three modes) and bar numbers once per system, on A4 and Letter, both views.
+#[test]
+fn s15_track_names_and_labels_once_per_system() {
+    use mc_notation::TrackNames;
+    let mut score = mc_score::fixtures::feature_rich();
+    let ids: Vec<_> = score.tracks().map(|t| t.id()).collect();
+    score.rename_track(ids[0], "  Lead  ").unwrap();
+    score
+        .rename_track(ids[1], "Rhythm guitar with a long name")
+        .unwrap();
+    for (size, base) in [
+        ("A4", PageSetup::new(PageSize::A4)),
+        ("Letter", PageSetup::new(PageSize::LETTER)),
+    ] {
+        let p = paginate(&score, &both(&score), &base).unwrap();
+        assert_eq!(p.track_names, ["Lead", "Rhythm guit."], "{size}");
+        assert!(p.track_name_width > 0.0 && p.metrics.margin_left == p.track_name_width);
+        check(&format!("names {size}"), &score, &both(&score), &base);
+        let tab_only: Vec<ShownTrack> = ids.iter().map(|t| ShownTrack::tab(*t)).collect();
+        check(&format!("names tab {size}"), &score, &tab_only, &base);
+        let never = PageSetup {
+            track_names: TrackNames::Never,
+            ..base
+        };
+        let p = paginate(&score, &both(&score), &never).unwrap();
+        assert!(p.track_names.is_empty() && p.metrics.margin_left == 0.0);
+        check(&format!("never {size}"), &score, &both(&score), &never);
+        // One track: Auto prints no name, Always does.
+        let one = [ShownTrack::tab(ids[0])];
+        assert!(
+            paginate(&score, &one, &base)
+                .unwrap()
+                .track_names
+                .is_empty()
+        );
+        let always = PageSetup {
+            track_names: TrackNames::Always,
+            ..base
+        };
+        assert_eq!(
+            paginate(&score, &one, &always).unwrap().track_names,
+            ["Lead"]
+        );
+        check(&format!("always one {size}"), &score, &one, &always);
+    }
+    // A character the text font lacks does not fail the export; it prints as "?".
+    score.rename_track(ids[1], "Bass \u{6F22}").unwrap();
+    let out = export_pdf(&score, &both(&score), &PageSetup::default(), "T").unwrap();
+    let doc = Doc::parse(&out.bytes);
+    let page = doc.pages()[0];
+    let fonts = doc.page_fonts(page);
+    let texts: Vec<String> = doc
+        .content(page)
+        .texts
+        .iter()
+        .filter(|t| t.font == "F1")
+        .map(|t| decode(&doc, &fonts, t))
+        .collect();
+    assert!(texts.iter().any(|t| t == "Bass ?"), "{texts:?}");
 }
 
 /// PD2: exactly the fonts used, each an embedded subset of one of the two, with the
@@ -523,8 +680,9 @@ fn pd4_bytes_are_identical_across_runs_and_builds() {
         (
             "feature_rich",
             mc_score::fixtures::feature_rich(),
-            // Replaced in 6c-6 (ADR-041 section 13, choice 3), approved by the user.
-            0xf471_347a_ea5d_f19d,
+            // Replaced after 6c (ADR-041 section 15: track names, labels once per
+            // system), under the autonomous mission authorization.
+            0x428e_ab02_881d_3810,
         ),
         (
             "keys",

@@ -81,6 +81,38 @@ fn put(
     }
 }
 
+/// ADR-041 section 15: two voices meeting at one onset, one case per beat. Not an S11
+/// input (the S11 goldens stay as they are).
+/// - Bar 1, beat 1: crossed (voice 2's D4 above voice 1's G3).
+/// - Bar 1, beat 2: a second (voice 1 A3 over voice 2 G3).
+/// - Bar 1, beat 3: a unison of two quarters (one shared head).
+/// - Bar 1, beat 4: a third (no change).
+/// - Bar 2, beat 1: a unison of a half and a quarter (different heads).
+/// - Bar 2, beat 3: C#4 in voice 1 against C4 in voice 2 (one staff position, a sharp
+///   and a natural in one accidental stack).
+pub fn voices_meeting() -> Score {
+    let mut s = new_score("voices", bar((4, 4), 0), 2);
+    let t = s.track_at(0).unwrap().id();
+    s.add_voice(t, 0).unwrap();
+    s.add_voice(t, 1).unwrap();
+    let q = v(2);
+    // Sounding pitches; the guitar is written an octave up.
+    put(&mut s, 0, 0, q, &[at(55)], false); // G3
+    put(&mut s, 0, 1, q, &[at(62)], false); // D4, crossed above
+    put(&mut s, 0, 0, q, &[at(57)], false); // A3
+    put(&mut s, 0, 1, q, &[pos(3, 0)], false); // G3, a second below
+    put(&mut s, 0, 0, q, &[pos(2, 0)], false); // B3
+    put(&mut s, 0, 1, q, &[pos(3, 4)], false); // B3 on another string
+    put(&mut s, 0, 0, q, &[pos(2, 1)], false); // C4
+    put(&mut s, 0, 1, q, &[pos(3, 2)], false); // A3, a third below
+    put(&mut s, 1, 0, v(1), &[pos(2, 1)], false); // C4 half
+    put(&mut s, 1, 1, q, &[pos(3, 5)], false); // C4 quarter, unison, other head
+    put(&mut s, 1, 1, q, &[], false);
+    put(&mut s, 1, 0, v(1), &[pos(2, 2)], false); // C#4 half
+    put(&mut s, 1, 1, v(1), &[pos(3, 5)], false); // C4 half
+    s
+}
+
 /// Input 1: A C major scale, two octaves up from the low E, in quarters (ledger lines).
 pub fn scale() -> Score {
     let degrees = [

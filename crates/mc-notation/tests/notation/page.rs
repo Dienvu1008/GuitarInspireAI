@@ -33,6 +33,20 @@ pub fn setups() -> Vec<(&'static str, PageSetup)> {
                 ..PageSetup::new(PageSize::A4)
             },
         ),
+        (
+            "A4 no names",
+            PageSetup {
+                track_names: mc_notation::TrackNames::Never,
+                ..PageSetup::new(PageSize::A4)
+            },
+        ),
+        (
+            "Letter names always",
+            PageSetup {
+                track_names: mc_notation::TrackNames::Always,
+                ..PageSetup::new(PageSize::LETTER)
+            },
+        ),
         ("A4 scale 1", screen(PageSize::A4)),
         ("short 420", short(420.0)),
         ("short 330", short(330.0)),
@@ -103,13 +117,77 @@ pub struct Counts {
     pub empty_first: bool,
 }
 
+/// The track names of a pagination: on for two or more shown tracks with `Auto`,
+/// always with `Always`, never with `Never`; one per shown track in score order, cut
+/// to the limit; the column as wide as the longest name plus the gap.
+fn check_names(
+    name: &str,
+    score: &Score,
+    tracks: &[ShownTrack],
+    setup: &PageSetup,
+    p: &Pagination,
+) {
+    use mc_notation::{TRACK_NAME_GAP_DIGITS, TRACK_NAME_MAX_CHARS, TrackNames};
+    let shown: Vec<&mc_score::Track> = score
+        .tracks()
+        .filter(|t| tracks.iter().any(|s| s.track == t.id()))
+        .collect();
+    let on = match setup.track_names {
+        TrackNames::Auto => shown.len() >= 2,
+        TrackNames::Always => true,
+        TrackNames::Never => false,
+    };
+    if !on {
+        assert!(p.track_names.is_empty(), "{name}: names off");
+        assert_eq!(p.track_name_width, 0.0, "{name}");
+        assert_eq!(
+            p.metrics,
+            setup.metrics(),
+            "{name}: names off, metrics unchanged"
+        );
+        return;
+    }
+    assert_eq!(p.track_names.len(), shown.len(), "{name}");
+    for (printed, t) in p.track_names.iter().zip(&shown) {
+        let full = t.name().trim();
+        assert!(
+            printed.chars().count() <= TRACK_NAME_MAX_CHARS,
+            "{name}: {printed}"
+        );
+        if full.chars().count() <= TRACK_NAME_MAX_CHARS {
+            assert_eq!(printed, full, "{name}");
+        } else {
+            assert!(printed.ends_with('.'), "{name}: {printed}");
+            let kept = printed.trim_end_matches('.');
+            assert!(full.starts_with(kept), "{name}: {printed} from {full}");
+        }
+    }
+    let longest = p
+        .track_names
+        .iter()
+        .map(|n| n.chars().count())
+        .max()
+        .unwrap();
+    let digit = setup.metrics().digit_width;
+    assert_close(
+        p.track_name_width,
+        (longest as f32 + TRACK_NAME_GAP_DIGITS) * digit,
+        name,
+    );
+}
+
 /// Every PG1, PG3 and PG4 property of one pagination; returns what it saw.
 pub fn check(name: &str, score: &Score, tracks: &[ShownTrack], setup: &PageSetup) -> Counts {
     let p = paginate(score, tracks, setup).unwrap_or_else(|e| panic!("{name}: {e}"));
     let mut counts = Counts::default();
     // PG3: the outline is the screen's at the content width; the systems as laid out.
-    let metrics = setup.metrics();
+    // The name column (TrackNames) is the left margin and changes nothing else.
+    let metrics = mc_notation::LayoutMetrics {
+        margin_left: p.track_name_width,
+        ..setup.metrics()
+    };
     assert_eq!(p.metrics, metrics, "{name}");
+    check_names(name, score, tracks, setup, &p);
     assert_eq!(p.metrics.width, setup.content_width(), "{name}");
     assert_eq!(
         p.outline,

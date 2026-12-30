@@ -31,6 +31,7 @@ pub use layout::{
 pub use metrics::{LayoutMetrics, TAB_STRING_GAP_SP};
 pub use page::{
     FOOTER_HEIGHT_PT, PAGE_MARGIN_PT, PRINT_STAFF_SCALE, Page, PageItem, PageSetup, PageSize,
-    Pagination, SPACIOUS_SYSTEM_GAP_SP, SystemSpacing, TITLE_HEIGHT_PT, paginate,
+    Pagination, SPACIOUS_SYSTEM_GAP_SP, SystemSpacing, TITLE_HEIGHT_PT, TRACK_NAME_GAP_DIGITS,
+    TRACK_NAME_MAX_CHARS, TrackNames, paginate,
 };
 pub use staff::{ShownTrack, StaffConfiguration, StaveKind};

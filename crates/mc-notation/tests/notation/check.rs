@@ -1127,4 +1127,102 @@ fn n3_staff(st: &NotationStaff, r: &mut Report) {
             }
         }
     }
+    voices_apart(st, r);
+}
+
+/// (k) ADR-041 section 15: at one onset, the heads, accidentals and dots of two voices
+/// do not overlap each other, and neither voice's stem crosses the other's heads. A
+/// unison shared head (two single notes, the same head box) is allowed.
+fn voices_apart(st: &NotationStaff, r: &mut Report) {
+    let sp = st.staff_space;
+    let shrink = 0.02 * sp;
+    let tight = |a: &Rect| Rect {
+        x: a.x + shrink,
+        y: a.y + shrink,
+        w: (a.w - 2.0 * shrink).max(0.0),
+        h: (a.h - 2.0 * shrink).max(0.0),
+    };
+    let anchor: BTreeMap<Key, f32> = st
+        .facts
+        .anchors
+        .iter()
+        .map(|a| ((a.bar, a.voice, a.beat), a.x))
+        .collect();
+    let mut by_beat: BTreeMap<Key, Vec<&NoteFact>> = BTreeMap::new();
+    for n in &st.facts.notes {
+        by_beat.entry((n.bar, n.voice, n.beat)).or_default().push(n);
+    }
+    let stems: BTreeMap<Key, Rect> = st
+        .facts
+        .stems
+        .iter()
+        .filter_map(|s| {
+            st.lines
+                .iter()
+                .find(|l| l.kind == EngravedLineKind::Stem && (l.x1 - s.x).abs() < 1e-4)
+                .map(|l| ((s.bar, s.voice, s.beat), line_rect(l)))
+        })
+        .collect();
+    let keys: Vec<&Key> = by_beat.keys().collect();
+    for (i, ka) in keys.iter().enumerate() {
+        for kb in &keys[i + 1..] {
+            if ka.0 != kb.0 || ka.1 == kb.1 || (anchor[ka] - anchor[kb]).abs() > 1e-3 {
+                continue;
+            }
+            let (a, b) = (&by_beat[ka], &by_beat[kb]);
+            let shared = a.len() == 1 && b.len() == 1 && a[0].head == b[0].head;
+            if shared {
+                continue;
+            }
+            // (is a dot, box). Two dots in exactly one place are one shared dot.
+            let items = |c: &[&NoteFact]| -> Vec<(bool, Rect)> {
+                let mut v = Vec::new();
+                for n in c {
+                    v.push((false, tight(&n.head)));
+                    v.extend(n.accidental_box.as_ref().map(|b| (false, tight(b))));
+                    v.extend(
+                        n.dots
+                            .iter()
+                            .map(|&(x, y)| (true, tight(&dot_rect(x, y, sp)))),
+                    );
+                }
+                v
+            };
+            let (ia, ib) = (items(a), items(b));
+            let same =
+                |x: &Rect, y: &Rect| (x.x - y.x).abs() < 1e-3 * sp && (x.y - y.y).abs() < 1e-3 * sp;
+            r.rule_checks += 1;
+            if ia.iter().any(|(dx, x)| {
+                ib.iter()
+                    .any(|(dy, y)| intersects(x, y) && !(*dx && *dy && same(x, y)))
+            }) {
+                r.fail(
+                    "voices-apart",
+                    format!(
+                        "bar {}: voices {} and {} collide at one onset: {:?} against {:?}",
+                        ka.0,
+                        ka.1,
+                        kb.1,
+                        a.iter()
+                            .map(|n| (n.position, n.head.x / sp, n.dots.len(), n.accidental))
+                            .collect::<Vec<_>>(),
+                        b.iter()
+                            .map(|n| (n.position, n.head.x / sp, n.dots.len(), n.accidental))
+                            .collect::<Vec<_>>()
+                    ),
+                );
+            }
+            for (k, other) in [(ka, b), (kb, a)] {
+                if let Some(s) = stems.get(*k) {
+                    r.rule_checks += 1;
+                    if other.iter().any(|n| intersects(&tight(s), &tight(&n.head))) {
+                        r.fail(
+                            "voices-apart",
+                            format!("bar {}: a stem of voice {} crosses a head", k.0, k.1),
+                        );
+                    }
+                }
+            }
+        }
+    }
 }

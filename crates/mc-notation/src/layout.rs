@@ -686,6 +686,11 @@ struct BarPlan {
     /// for a column with notation content; `None` for a TAB-only column, which is
     /// centred (EP1).
     lefts: Vec<Option<f32>>,
+    /// Per column with notation content: the room its anchor needs on the left and
+    /// right. A system squeezed below its natural width (scale < 1) takes the slack
+    /// above this first, so engraved items never overlap (ADR-041 section 15); `None`
+    /// for a TAB-only column, which scales as before (L1).
+    mins: Vec<Option<(f32, f32)>>,
     /// Width of the time signature, repeat start sign and left padding.
     fixed_left: f32,
     fixed_right: f32,
@@ -825,6 +830,7 @@ fn plan_bar(
     }
     let mut columns = Vec::with_capacity(onsets.len());
     let mut lefts = Vec::with_capacity(onsets.len());
+    let mut mins = Vec::with_capacity(onsets.len());
     for (i, onset) in onsets.iter().enumerate() {
         let next = onsets.get(i + 1).copied().unwrap_or(end);
         let gap = to_f32(next.checked_sub(*onset).ok_or(NotationError::Overflow)?);
@@ -835,6 +841,7 @@ fn plan_bar(
             None => {
                 columns.push(least.max(widest[i] + 2.0 * m.glyph_padding));
                 lefts.push(None);
+                mins.push(None);
             }
             // EP1: the anchor sits where the left side needs it; the column is as
             // wide as both sides, or the duration's width, whichever is more.
@@ -844,6 +851,7 @@ fn plan_bar(
                 let width = least.max(left + right);
                 columns.push(width);
                 lefts.push(Some(left + (width - left - right) / 2.0));
+                mins.push(Some((left, right)));
             }
         }
     }
@@ -895,6 +903,7 @@ fn plan_bar(
         staves,
         columns,
         lefts,
+        mins,
         fixed_left,
         fixed_right,
         show_time_signature,
@@ -1000,16 +1009,27 @@ fn bar_geometry(
     let mut columns = Vec::with_capacity(plan.columns.len());
     let mut centres = Vec::with_capacity(plan.columns.len());
     let mut cx = content_start;
-    for (w, left) in plan.columns.iter().zip(&plan.lefts) {
-        let (bx, bw) = (cx, w * scale);
+    let squeeze = squeeze_factor(plan, scale);
+    for (k, (w, left)) in plan.columns.iter().zip(&plan.lefts).enumerate() {
+        // Section 15: squeezed, a notation column keeps its least room and gives up
+        // its slack; otherwise (and always for TAB only) the plain scaled width.
+        let (bw, anchor) = match (squeeze, plan.mins[k], left) {
+            (Some(s), Some((l, r)), _) => {
+                let bw = l + r + (w - l - r) * s;
+                (bw, Some(l + (bw - l - r) / 2.0))
+            }
+            (_, _, Some(l)) => (w * scale, Some(l * scale)),
+            (_, _, None) => (w * scale, None),
+        };
+        let bx = cx;
         columns.push((bx, bw));
         // A column without notation stays centred by the same expression as before
         // notation existed (L1); with notation the anchor is at its left share.
-        centres.push(match left {
+        centres.push(match anchor {
             None => bx + bw / 2.0,
-            Some(l) => bx + l * scale,
+            Some(a) => bx + a,
         });
-        cx += w * scale;
+        cx += bw;
     }
     let content_end = if plan.columns.is_empty() {
         content_start + m.empty_bar_width * scale
@@ -1030,6 +1050,33 @@ fn bar_geometry(
         double_left,
         double_right,
     }
+}
+
+/// For a bar squeezed below its natural width (`scale` < 1) with notation columns: the
+/// share of their slack (width above their least room) they keep, so the bar's columns
+/// still sum to the scaled width. 0 when even the least room does not fit: the columns
+/// then keep their least room and the bar runs long, rather than overlap. `None` when
+/// the bar is not squeezed or has no notation column (plain scaling, L1).
+fn squeeze_factor(plan: &BarPlan, scale: f32) -> Option<f32> {
+    if scale >= 1.0 || plan.mins.iter().all(Option::is_none) {
+        return None;
+    }
+    let mut budget = 0.0f32;
+    let (mut need, mut slack) = (0.0f32, 0.0f32);
+    for (w, min) in plan.columns.iter().zip(&plan.mins) {
+        budget += w * scale;
+        match min {
+            Some((l, r)) => {
+                need += l + r;
+                slack += w - l - r;
+            }
+            None => budget -= w * scale,
+        }
+    }
+    if slack <= 0.0 {
+        return Some(0.0);
+    }
+    Some(((budget - need) / slack).clamp(0.0, 1.0))
 }
 
 fn fret_glyph_width(fret: u8, tied: bool, dead: bool, m: &LayoutMetrics) -> f32 {

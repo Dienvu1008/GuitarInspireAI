@@ -402,6 +402,28 @@ impl core::marker::Unpin for mc_notation::SystemSpacing
 impl core::marker::UnsafeUnpin for mc_notation::SystemSpacing
 impl core::panic::unwind_safe::RefUnwindSafe for mc_notation::SystemSpacing
 impl core::panic::unwind_safe::UnwindSafe for mc_notation::SystemSpacing
+pub enum mc_notation::TrackNames
+pub mc_notation::TrackNames::Always
+pub mc_notation::TrackNames::Auto
+pub mc_notation::TrackNames::Never
+impl core::clone::Clone for mc_notation::TrackNames
+pub fn mc_notation::TrackNames::clone(&self) -> Self
+impl core::cmp::Eq for mc_notation::TrackNames
+impl core::cmp::PartialEq for mc_notation::TrackNames
+pub fn mc_notation::TrackNames::eq(&self, &Self) -> bool
+impl core::default::Default for mc_notation::TrackNames
+pub fn mc_notation::TrackNames::default() -> Self
+impl core::fmt::Debug for mc_notation::TrackNames
+pub fn mc_notation::TrackNames::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_notation::TrackNames
+impl core::marker::StructuralPartialEq for mc_notation::TrackNames
+impl core::marker::Freeze for mc_notation::TrackNames
+impl core::marker::Send for mc_notation::TrackNames
+impl core::marker::Sync for mc_notation::TrackNames
+impl core::marker::Unpin for mc_notation::TrackNames
+impl core::marker::UnsafeUnpin for mc_notation::TrackNames
+impl core::panic::unwind_safe::RefUnwindSafe for mc_notation::TrackNames
+impl core::panic::unwind_safe::UnwindSafe for mc_notation::TrackNames
 pub struct mc_notation::AnchorFact
 pub mc_notation::AnchorFact::bar: usize
 pub mc_notation::AnchorFact::beat: usize
@@ -811,6 +833,7 @@ pub mc_notation::PageSetup::size: mc_notation::PageSize
 pub mc_notation::PageSetup::staff_scale: f32
 pub mc_notation::PageSetup::system_spacing: mc_notation::SystemSpacing
 pub mc_notation::PageSetup::title_height: f32
+pub mc_notation::PageSetup::track_names: mc_notation::TrackNames
 impl mc_notation::PageSetup
 pub fn mc_notation::PageSetup::body(&self, usize) -> mc_notation::Rect
 pub fn mc_notation::PageSetup::content_width(&self) -> f32
@@ -861,6 +884,8 @@ pub mc_notation::Pagination::metrics: mc_notation::LayoutMetrics
 pub mc_notation::Pagination::outline: mc_notation::ScoreOutline
 pub mc_notation::Pagination::pages: alloc::vec::Vec<mc_notation::Page>
 pub mc_notation::Pagination::setup: mc_notation::PageSetup
+pub mc_notation::Pagination::track_name_width: f32
+pub mc_notation::Pagination::track_names: alloc::vec::Vec<alloc::string::String>
 impl mc_notation::Pagination
 pub fn mc_notation::Pagination::page_count(&self) -> usize
 impl core::clone::Clone for mc_notation::Pagination
@@ -1171,6 +1196,8 @@ pub const mc_notation::PRINT_STAFF_SCALE: f32
 pub const mc_notation::SPACIOUS_SYSTEM_GAP_SP: f32
 pub const mc_notation::TAB_STRING_GAP_SP: f32
 pub const mc_notation::TITLE_HEIGHT_PT: f32
+pub const mc_notation::TRACK_NAME_GAP_DIGITS: f32
+pub const mc_notation::TRACK_NAME_MAX_CHARS: usize
 pub fn mc_notation::layout_score(&mc_score::score::Score, &[mc_score::ids::TrackId], &mc_notation::LayoutMetrics) -> core::result::Result<mc_notation::ScoreLayout, mc_notation::NotationError>
 pub fn mc_notation::layout_score_systems(&mc_score::score::Score, &mc_notation::ScoreOutline, core::ops::range::Range<usize>, &mc_notation::LayoutMetrics) -> core::result::Result<alloc::vec::Vec<mc_notation::ScoreSystem>, mc_notation::NotationError>
 pub fn mc_notation::layout_score_with(&mc_score::score::Score, &[mc_notation::ShownTrack], &mc_notation::LayoutMetrics) -> core::result::Result<mc_notation::ScoreLayout, mc_notation::NotationError>

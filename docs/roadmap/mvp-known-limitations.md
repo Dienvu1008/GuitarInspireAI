@@ -85,10 +85,13 @@ Related documents: [README.md](README.md), [implementation-phases.md](implementa
 - **Standard notation and PDF** (Phase 6c, [ADR-041](../architecture/decisions/ADR-041-notation-engine-metrics-cache-pdf.md)).
   - Standard notation is shown above TAB, per track, and can be switched off. It is read-only: clicking places the cursor and selects, but notes are edited on TAB.
   - File > Export PDF... exports what the view shows, on A4 or Letter, with Spacious or Compact spacing.
-  - Known limitations of Phase 6c, left until after 6c by the user (ADR-041 section 13, choices 4 and 5):
-    - The PDF has no track names, so the staves of a many-track system are not labelled.
-    - On a system split across pages, every track repeats the marker and bar number, as on screen.
-    - Two voices that cross put noteheads on top of each other at one position and onset. There is no collision rule for them.
+  - The three print limitations left after 6c (ADR-041 section 13, choices 4 and 5) were fixed on 2026-12-30 (ADR-041 section 15). The fixes are not reviewed by the user.
+    - Track names are printed when two or more tracks are shown.
+    - Bar numbers and markers are printed once per system. A part continued on a new page repeats the bar number.
+    - Two voices that meet at one onset are set side by side, and their accidentals share one stack.
+  - Still open:
+    - The screen shows a bar number on every track.
+    - Two down-stem voices (voices 2 to 4) have no collision rule.
   - Evidence gaps (ADR-041 section 14): end to end in the app, LARGE with notation is not shown within budget. After 6c-6, TYPICAL with notation is within 16 ms in 6 of 10 runs on the reference machine (see the 6c exit report).
 - Effects are tie, let ring, dead note and, from Phase 6a-1 (ADR-035), accent, palm mute,
   string-percussive and a down or up stroke per beat. They are set in the inspector; there

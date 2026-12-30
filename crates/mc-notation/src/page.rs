@@ -49,6 +49,23 @@ pub enum SystemSpacing {
     Compact,
 }
 
+/// Longest track name printed, in characters; a longer name is cut and ends in ".".
+pub const TRACK_NAME_MAX_CHARS: usize = 12;
+/// Space between a track name and the staves, in TAB digit widths.
+pub const TRACK_NAME_GAP_DIGITS: f32 = 1.5;
+
+/// Whether printed systems carry the track names in a column left of the staves
+/// (ADR-041 section 15).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum TrackNames {
+    /// Only when two or more tracks are shown: one track needs no label (the title
+    /// names the piece), and its output stays as before.
+    #[default]
+    Auto,
+    Always,
+    Never,
+}
+
 /// A paper size in points, portrait.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PageSize {
@@ -83,6 +100,7 @@ pub struct PageSetup {
     /// [`PageSetup::metrics`]).
     pub staff_scale: f32,
     pub system_spacing: SystemSpacing,
+    pub track_names: TrackNames,
 }
 
 impl Default for PageSetup {
@@ -101,6 +119,7 @@ impl PageSetup {
             footer_height: FOOTER_HEIGHT_PT,
             staff_scale: PRINT_STAFF_SCALE,
             system_spacing: SystemSpacing::default(),
+            track_names: TrackNames::default(),
         }
     }
 
@@ -249,6 +268,14 @@ pub struct Pagination {
     pub outline: ScoreOutline,
     /// At least one page.
     pub pages: Vec<Page>,
+    /// The printed track names, one per shown track in `outline.tracks` order, or
+    /// empty when names are off ([`TrackNames`]). Each is cut to
+    /// [`TRACK_NAME_MAX_CHARS`].
+    pub track_names: Vec<String>,
+    /// Width of the name column at the left of the body, in points: the layout's left
+    /// margin (`metrics.margin_left`); 0 when names are off. A name ends
+    /// [`TRACK_NAME_GAP_DIGITS`] digit widths before the staves.
+    pub track_name_width: f32,
 }
 
 impl Pagination {
@@ -269,7 +296,22 @@ pub fn paginate(
     setup: &PageSetup,
 ) -> Result<Pagination, NotationError> {
     setup.validate()?;
-    let metrics = setup.metrics();
+    let mut metrics = setup.metrics();
+    let mut track_names = printed_names(score, tracks, setup.track_names);
+    // The name column is the layout's left margin, so line breaking sees the width
+    // that is left and nothing else in the layout changes. The text font is
+    // monospaced and its digit advance is the digit width (ADR-041 decision 1).
+    let mut track_name_width = 0.0;
+    if let Some(longest) = track_names.iter().map(|n| n.chars().count()).max() {
+        let w = (longest as f32 + TRACK_NAME_GAP_DIGITS) * metrics.digit_width;
+        // A column that would leave less than half the width is dropped, not squeezed.
+        if longest > 0 && w <= metrics.width / 2.0 {
+            track_name_width = w;
+            metrics.margin_left = w;
+        } else {
+            track_names.clear();
+        }
+    }
     let (outline, staves) = outline_with_staves(score, tracks, &metrics)?;
     let mut packer = Packer::new(setup, metrics.system_gap);
     for (system, heights) in staves.iter().enumerate() {
@@ -280,7 +322,41 @@ pub fn paginate(
         metrics,
         outline,
         pages: packer.pages,
+        track_names,
+        track_name_width,
     })
+}
+
+/// The names to print for the shown `tracks`, in score order (the outline's order),
+/// or none. Names are trimmed; a name longer than [`TRACK_NAME_MAX_CHARS`] keeps its
+/// first characters and ends in ".". Unknown tracks are left to the layout's error.
+fn printed_names(score: &Score, tracks: &[ShownTrack], mode: TrackNames) -> Vec<String> {
+    let shown: Vec<&mc_score::Track> = score
+        .tracks()
+        .filter(|t| tracks.iter().any(|s| s.track == t.id()))
+        .collect();
+    let on = match mode {
+        TrackNames::Auto => shown.len() >= 2,
+        TrackNames::Always => true,
+        TrackNames::Never => false,
+    };
+    if !on {
+        return Vec::new();
+    }
+    shown
+        .iter()
+        .map(|t| {
+            let name = t.name().trim();
+            if name.chars().count() <= TRACK_NAME_MAX_CHARS {
+                name.to_string()
+            } else {
+                let mut cut: String = name.chars().take(TRACK_NAME_MAX_CHARS - 1).collect();
+                cut = cut.trim_end().to_string();
+                cut.push('.');
+                cut
+            }
+        })
+        .collect()
 }
 
 struct Packer<'a> {

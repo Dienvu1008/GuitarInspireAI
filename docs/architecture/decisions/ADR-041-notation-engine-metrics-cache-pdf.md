@@ -853,6 +853,45 @@ The S11 7.5 differences and ADR-041 section 9 choice 3 (the TAB rhythm, revisite
 4. **Merge.** Proposed: `--no-ff` into `main` after acceptance, as for 6a, 6b and 6d. `main` has no commit that the branch lacks, so there is no conflict to resolve.
 5. **Untracked files.** `.vscode/` and `app/out.json` are yours; they stay untracked and out of every commit.
 
+## 15. After 6c: the three print limitations (2026-12-30)
+
+**Status: Accepted (autonomous mission authorization, the user's message of 2026-12-30).** Closes the known limitations of section 13, choices 4 and 5, and the 6c exit report gap (f). The user has not reviewed the result. Checked by the agent on renders, listed below.
+
+**1. Track names in print.** `PageSetup::track_names` (`TrackNames`): `Auto` (the default) prints names when two or more tracks are shown; `Always`; `Never`.
+- The names sit in a column at the left of the page body. The column is the layout's left margin, so line breaking sees the narrower width and nothing else in the layout changes. Width: the longest printed name plus 1.5 digit widths. The text font is monospaced, so the width is exact.
+- A name is trimmed and cut to 12 characters ("Rhythm guit."). A column wider than half the page is dropped.
+- Each name is right-aligned and centred on its track's first stave in the item: the notation stave when shown, else TAB. A first render centred the name on notation and TAB together, which put it in the gap between them. That was fixed.
+- A character the text font lacks prints as "?". A name is a label, so it does not fail the export. The title keeps the rule of section 12 (an error).
+- A single shown track prints as before (`Auto`), so the single-track PDF hash (`keys`) is unchanged.
+
+**2. Bar numbers and markers once per system.** The layout gives every TAB stave its own bar number and marker (the screen keeps them; L1 forbids a TAB layout change). The PDF painter prints them only on the system's topmost TAB stave. A system part continued on a new page repeats the bar number on its first TAB stave, so the page can be read alone. The marker is not repeated.
+
+**3. Voices meeting at one onset** (`engrave::separate_voices`, after Gould, *Behind Bars*, "Unisons and seconds"). For the up-stem voice and each down-stem voice at one onset:
+- a third or more apart: no change;
+- a unison of two single notes with the same head, dots and spelling: one shared head;
+- a second, or any other unison: the down-stem beat's heads move right by the left beat's head extent, so the two stems line up;
+- crossed (the down-stem voice reaches above the up-stem voice's lowest note): the up-stem beat moves right, so the stems do not run over each other;
+- the left beat's dots move after the moved heads; two dots in one place are one shared dot;
+- the accidentals of every voice at the onset form one stack of columns left of all heads (`joint_accidentals`). Found by the new check on random seed 25: two voices' accidentals overlapped although their heads did not.
+
+The anchor (the TAB column) does not move, so N2 alignment holds. Column reserves include the shift, the moved accidentals and the moved dots.
+
+**4. Found while testing, and fixed: squeezed bars.** A bar wider than a system alone gets a justification factor below 1 (seed 251 at width 600: 0.76). It scaled every column below the room its items need, so items overlapped. A squeezed bar now takes the slack above each notation column's least room first (`squeeze_factor`). If even the least room does not fit, the columns keep it and the bar runs long. TAB-only columns scale as before (L1 fingerprints unchanged).
+
+**Evidence.**
+- New check rule `voices-apart`: heads, accidentals, dots and stems of two voices at one anchor do not overlap, except a shared head or dot. A negative control moves one head back and is caught. Disabling `separate_voices` fails 4 tests: the random scores, print size, EP2/EP3 coverage, and the fixture.
+- Coverage: `random_scores_cover_the_rules` requires at least 20 moved heads over the 300 random scores. With `separate_voices` disabled it counts 0.
+- Fixture `samples::voices_meeting` covers each case: crossed, second, shared unison, third, unison with different heads, and C♯ against C. Geometry is asserted at screen and print sizes.
+- PDF: PD1 now checks every bar number, marker, string name and track name, its text, grey, size and position. It also checks that no other grey text is on the page. A mutation that prints labels on every stave fails 4 tests. `s15_track_names_and_labels_once_per_system` covers A4, Letter, both views, the three modes, cutting and "?".
+- The `feature_rich` PD4 hash was replaced, because that fixture has two tracks. The `keys` hash is unchanged.
+- L1 and every L10 golden are unchanged.
+- Renders checked by the agent: `feature_rich` A4, page 2 of LARGE (20 tracks, split systems), and the voices fixture.
+
+**Limits.**
+- Collisions between two down-stem voices (voices 2 to 4) have no rule yet.
+- Names are not abbreviated on later systems, so the column has the same width on every system.
+- The screen still shows a bar number on every track's TAB stave.
+
 ## Alternatives
 
 - **Metrics measured in Dart** (ADR-018 as written). Rejected for notation: the PDF and tests also need them, and SMuFL already gives them in staff spaces.

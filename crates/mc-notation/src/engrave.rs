@@ -193,6 +193,166 @@ pub(crate) struct PBeat {
     /// The only beat of its voice, a rest as long as the bar: drawn as a whole rest
     /// centred in the bar, in any time signature (EP4).
     pub bar_rest: bool,
+    /// Two voices at one onset whose heads would collide (ADR-041 section 15): this
+    /// beat's heads, stem and ledger lines move right by this many staff spaces. The
+    /// anchor (the TAB column) stays.
+    pub head_shift: f32,
+    /// Extra staff spaces between this beat's leftmost head and its accidentals, so
+    /// they clear the other voice's heads and accidentals.
+    pub acc_extra: f32,
+    /// Extra staff spaces before this beat's dots, so they follow the other voice's
+    /// heads.
+    pub dot_extra: f32,
+    /// Widths (staff spaces) of the accidental columns shared by every voice at this
+    /// onset, by column; empty when the beat's own columns are used (one voice).
+    pub acc_widths: Vec<f32>,
+}
+
+/// Head extent of a beat relative to its unshifted left head edge, in staff spaces:
+/// a displaced head (a second in the chord) sits right of an up stem, left of a down
+/// stem.
+fn head_extent(pb: &PBeat) -> (f32, f32) {
+    let h = glyph_width(SmuflGlyph::notehead(pb.exponent));
+    match (pb.notes.iter().any(|n| n.displaced), pb.stem_up) {
+        (true, true) => (0.0, 2.0 * h),
+        (true, false) => (-h, h),
+        (false, _) => (0.0, h),
+    }
+}
+
+/// ADR-041 section 15: heads of the up-stem voice and a down-stem voice at one onset.
+/// - A third or more apart: nothing to do.
+/// - A unison of two single notes with the same head, dots and spelling: one shared
+///   head (drawn twice in one place).
+/// - A second, or any other unison: the down-stem beat moves right, so its stem lines
+///   up with the up stem (Gould, Behind Bars, "Unisons and seconds").
+/// - Crossed (the down-stem voice reaches above the up-stem voice's lowest note): the
+///   up-stem beat moves right, so the two stems do not run over each other.
+///
+/// The moved beat's accidentals go left of everything at the onset; the other beat's
+/// dots go after the moved beat's heads.
+fn separate_voices(beats: &mut [PBeat]) {
+    let up_beats: Vec<usize> = (0..beats.len())
+        .filter(|i| beats[*i].stem_up && !beats[*i].notes.is_empty() && !beats[*i].bar_rest)
+        .collect();
+    for u in up_beats {
+        let downs: Vec<usize> = (0..beats.len())
+            .filter(|d| {
+                let b = &beats[*d];
+                *d != u
+                    && b.voice != beats[u].voice
+                    && !b.stem_up
+                    && !b.notes.is_empty()
+                    && b.onset == beats[u].onset
+            })
+            .collect();
+        for d in downs {
+            let lo_up = beats[u]
+                .notes
+                .iter()
+                .map(|n| n.position)
+                .min()
+                .expect("notes");
+            let hi_down = beats[d]
+                .notes
+                .iter()
+                .map(|n| n.position)
+                .max()
+                .expect("notes");
+            if hi_down < lo_up - 1 {
+                continue;
+            }
+            let (a, b) = (&beats[u], &beats[d]);
+            let shared = hi_down == lo_up
+                && a.notes.len() == 1
+                && b.notes.len() == 1
+                && SmuflGlyph::notehead(a.exponent) == SmuflGlyph::notehead(b.exponent)
+                && a.dots == b.dots
+                && a.notes[0].written == b.notes[0].written;
+            if shared {
+                continue;
+            }
+            let (left, right) = if hi_down > lo_up { (d, u) } else { (u, d) };
+            let (l, r) = (&beats[left], &beats[right]);
+            let hl = glyph_width(SmuflGlyph::notehead(l.exponent));
+            let hr = glyph_width(SmuflGlyph::notehead(r.exponent));
+            let (el, er) = (head_extent(l), head_extent(r));
+            // Relative to the anchor: the left beat's rightmost head edge, and where the
+            // right beat's leftmost head edge must go.
+            let left_right_edge = -hl / 2.0 + l.head_shift + el.1;
+            let shift = (left_right_edge - (-hr / 2.0 + er.0)).max(r.head_shift);
+            let right_right_edge = -hr / 2.0 + shift + er.1;
+            let dot_extra = (right_right_edge - left_right_edge).max(0.0);
+            beats[right].head_shift = shift;
+            let l = &mut beats[left];
+            l.dot_extra = l.dot_extra.max(dot_extra);
+        }
+    }
+    joint_accidentals(beats);
+}
+
+/// ADR-041 section 15: the accidentals of every voice at one onset form one stack of
+/// columns left of all heads at that onset, assigned as within a chord (highest first,
+/// a new column when within `ACCIDENTAL_COLUMN_SPAN` positions).
+fn joint_accidentals(beats: &mut [PBeat]) {
+    let mut onsets: Vec<mc_theory::Rational> = Vec::new();
+    for b in beats.iter().filter(|b| !b.notes.is_empty()) {
+        if !onsets.contains(&b.onset) {
+            onsets.push(b.onset);
+        }
+    }
+    for onset in onsets {
+        let group: Vec<usize> = (0..beats.len())
+            .filter(|i| beats[*i].onset == onset && !beats[*i].notes.is_empty())
+            .collect();
+        let voices: Vec<usize> = group.iter().map(|i| beats[*i].voice).collect();
+        if !voices.iter().any(|v| *v != voices[0]) {
+            continue;
+        }
+        let left = |pb: &PBeat| {
+            -glyph_width(SmuflGlyph::notehead(pb.exponent)) / 2.0
+                + pb.head_shift
+                + head_extent(pb).0
+        };
+        let group_left = group
+            .iter()
+            .map(|i| left(&beats[*i]))
+            .fold(f32::MAX, f32::min);
+        let mut notes: Vec<(usize, usize)> = group
+            .iter()
+            .flat_map(|i| {
+                (0..beats[*i].notes.len())
+                    .filter(|j| beats[*i].notes[*j].accidental.is_some())
+                    .map(move |j| (*i, j))
+            })
+            .collect();
+        notes.sort_by_key(|(i, j)| std::cmp::Reverse(beats[*i].notes[*j].position));
+        let mut columns: Vec<Vec<i32>> = Vec::new();
+        let mut widths: Vec<f32> = Vec::new();
+        for (i, j) in notes {
+            let n = &beats[i].notes[j];
+            let p = n.position;
+            let w = glyph_width(SmuflGlyph::accidental(
+                n.accidental.expect("filtered").semitones(),
+            ));
+            let c = columns
+                .iter()
+                .position(|col| col.iter().all(|q| (q - p).abs() >= ACCIDENTAL_COLUMN_SPAN))
+                .unwrap_or_else(|| {
+                    columns.push(Vec::new());
+                    widths.push(0.0);
+                    columns.len() - 1
+                });
+            columns[c].push(p);
+            widths[c] = widths[c].max(w);
+            beats[i].notes[j].acc_column = c;
+        }
+        for i in group {
+            let pb = &mut beats[i];
+            pb.acc_extra = (left(pb) - group_left).max(0.0);
+            pb.acc_widths = widths.clone();
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -270,6 +430,10 @@ pub(crate) fn plan(notated: Vec<NotatedBeat>, master: &MasterBar) -> NotationPla
             group: None,
             rest_position: 0,
             bar_rest: false,
+            head_shift: 0.0,
+            acc_extra: 0.0,
+            dot_extra: 0.0,
+            acc_widths: Vec::new(),
         })
         .collect();
     // EP4: a lone rest that fills the bar is shown as a centred whole rest. Its value
@@ -427,6 +591,10 @@ pub(crate) fn plan(notated: Vec<NotatedBeat>, master: &MasterBar) -> NotationPla
             columns[c].push(p);
             pb.notes[j].acc_column = c;
         }
+    }
+
+    if voices > 1 {
+        separate_voices(&mut beats);
     }
 
     // Rests: the standard position, moved away from the other voice's heads at the
@@ -621,6 +789,11 @@ impl NotationPlan {
             }
         }
         let mut cols: BTreeMap<usize, f32> = BTreeMap::new();
+        if pb.notes.iter().any(|n| n.accidental.is_some()) {
+            for (c, w) in pb.acc_widths.iter().enumerate() {
+                cols.insert(c, *w);
+            }
+        }
         for n in &pb.notes {
             if let Some(a) = n.accidental {
                 let w = cols.entry(n.acc_column).or_insert(0.0);
@@ -631,9 +804,13 @@ impl NotationPlan {
             l += ACCIDENTAL_CLEARANCE_SP
                 + cols.values().sum::<f32>()
                 + ACCIDENTAL_COLUMN_GAP_SP * (cols.len() as f32 - 1.0);
+            // Section 15: moved heads take their accidentals with them, plus the extra.
+            l += (pb.acc_extra - pb.head_shift).max(0.0);
         }
+        // Section 15: heads moved right for the other voice.
+        r += pb.head_shift;
         if pb.dots > 0 {
-            r += DOT_GAP_SP + DOT_STEP_SP * pb.dots as f32;
+            r += pb.dot_extra + DOT_GAP_SP + DOT_STEP_SP * pb.dots as f32;
         }
         if pb.group.is_none() && pb.exponent >= 3 && !pb.notes.is_empty() && pb.stem_up {
             r = r.max(hw + glyph_width(SmuflGlyph::flag(pb.exponent, true)) - hw / 2.0);
@@ -985,7 +1162,7 @@ impl Stave<'_> {
             if pb.exponent >= 1 {
                 let head = SmuflGlyph::notehead(pb.exponent).metrics();
                 let hw = head.bbox.width() * sp;
-                let left = ax - hw / 2.0;
+                let left = ax - hw / 2.0 + pb.head_shift * sp;
                 let hi = pb.notes.iter().map(|n| n.position).max().unwrap();
                 let lo = pb.notes.iter().map(|n| n.position).min().unwrap();
                 let st_half = DEFAULTS.stem_thickness * sp / 2.0;
@@ -1206,10 +1383,16 @@ impl Stave<'_> {
         let head = SmuflGlyph::notehead(pb.exponent);
         let hw = glyph_width(head) * sp;
         let up = pb.stem_up;
-        let normal_left = ax - hw / 2.0;
+        let normal_left = ax - hw / 2.0 + pb.head_shift * sp;
         let displaced_any = pb.notes.iter().any(|n| n.displaced);
         // Accidental columns, right to left from the leftmost head.
         let mut widths: BTreeMap<usize, f32> = BTreeMap::new();
+        if pb.notes.iter().any(|n| n.accidental.is_some()) && !pb.acc_widths.is_empty() {
+            // Section 15: the columns shared by every voice at this onset.
+            for (c, w) in pb.acc_widths.iter().enumerate() {
+                widths.insert(c, w * sp);
+            }
+        }
         for n in &pb.notes {
             if let Some(a) = n.accidental {
                 let w = widths.entry(n.acc_column).or_insert(0.0);
@@ -1221,7 +1404,7 @@ impl Stave<'_> {
         } else {
             normal_left
         };
-        let mut cursor = leftmost - ACCIDENTAL_CLEARANCE_SP * sp;
+        let mut cursor = leftmost - (ACCIDENTAL_CLEARANCE_SP + pb.acc_extra) * sp;
         let mut column_x: BTreeMap<usize, f32> = BTreeMap::new();
         for (c, w) in &widths {
             cursor -= w;
@@ -1293,7 +1476,7 @@ impl Stave<'_> {
                 } else {
                     hy
                 };
-                let dx = rightmost + (DOT_GAP_SP + d as f32 * DOT_STEP_SP) * sp;
+                let dx = rightmost + (pb.dot_extra + DOT_GAP_SP + d as f32 * DOT_STEP_SP) * sp;
                 st.glyphs.push(MusicGlyph {
                     glyph: SmuflGlyph::AugmentationDot,
                     x: dx,

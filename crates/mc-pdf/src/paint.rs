@@ -137,12 +137,13 @@ impl<'a> Painter<'a> {
         let count = p.page_count();
         p.pages
             .iter()
-            .map(|page| self.page(page, count, systems, title))
+            .map(|page| self.page(p, page, count, systems, title))
             .collect()
     }
 
     fn page(
         &mut self,
+        p: &Pagination,
         page: &Page,
         count: usize,
         systems: &[ScoreSystem],
@@ -162,11 +163,35 @@ impl<'a> Painter<'a> {
         for item in &page.items {
             let sys = &systems[item.system];
             let offset = item.y - sys.staves[item.staves.start].top;
-            for st in &sys.staves[item.staves.clone()] {
+            let placed = &sys.staves[item.staves.clone()];
+            // ADR-041 section 15: bar numbers and markers are printed once per system,
+            // on its topmost TAB stave, as in printed scores. The layout gives every TAB stave its own
+            // (the screen keeps them, ADR-041 L1), so the other staves skip them here.
+            let labelled = sys.staves.iter().position(|s| s.kind == StaveKind::Tab);
+            for (i, st) in placed.iter().enumerate() {
                 let (dx, dy) = (page.body.x, offset + st.top);
                 match st.kind {
                     StaveKind::Notation => self.notation(&mut ops, st, dx, dy)?,
-                    StaveKind::Tab => self.tab(&mut ops, st, dx, dy)?,
+                    StaveKind::Tab => {
+                        let labels = labelled == Some(item.staves.start + i);
+                        self.tab(&mut ops, st, dx, dy, labels)?;
+                    }
+                }
+            }
+            if !p.track_names.is_empty() {
+                self.track_names(&mut ops, p, placed, page.body.x, offset)?;
+            }
+            // A part continued on a new page repeats the bar number on its own first
+            // TAB stave, so the page can be read on its own; the marker is not repeated.
+            let first_here = placed.iter().position(|s| s.kind == StaveKind::Tab);
+            if let (Some(l), Some(f)) = (labelled, first_here)
+                && l < item.staves.start
+            {
+                let target = &placed[f];
+                for g in &sys.staves[l].layout.glyphs {
+                    if matches!(g.kind, GlyphKind::BarNumber { .. }) {
+                        self.tab_glyph(&mut ops, g, page.body.x, offset + target.top)?;
+                    }
                 }
             }
         }
@@ -239,9 +264,16 @@ impl<'a> Painter<'a> {
         Ok(())
     }
 
-    fn tab(&mut self, ops: &mut Vec<Op>, st: &Stave, dx: f32, dy: f32) -> Result<(), PdfError> {
+    /// One TAB stave; `labels` keeps its bar numbers and markers.
+    fn tab(
+        &mut self,
+        ops: &mut Vec<Op>,
+        st: &Stave,
+        dx: f32,
+        dy: f32,
+        labels: bool,
+    ) -> Result<(), PdfError> {
         let k = self.k;
-        let fs = self.tab_size;
         let lay = &st.layout;
         for l in &lay.lines {
             let (gray, width) = match l.kind {
@@ -260,6 +292,82 @@ impl<'a> Painter<'a> {
             });
         }
         for g in &lay.glyphs {
+            let label = matches!(
+                g.kind,
+                GlyphKind::BarNumber { .. } | GlyphKind::Marker { .. }
+            );
+            if label && !labels {
+                continue;
+            }
+            self.tab_glyph(ops, g, dx, dy)?;
+        }
+        Ok(())
+    }
+
+    /// Track names, right-aligned in the name column and centred on the lines of the
+    /// track's first stave in this item. A character the text font lacks is printed as "?"
+    /// (a name is a label, so it does not fail the export).
+    fn track_names(
+        &mut self,
+        ops: &mut Vec<Op>,
+        p: &Pagination,
+        staves: &[Stave],
+        dx: f32,
+        offset: f32,
+    ) -> Result<(), PdfError> {
+        let mut spans: Vec<(usize, f32, f32)> = Vec::new();
+        for st in staves {
+            let Some(i) = p.outline.tracks.iter().position(|t| *t == st.track) else {
+                continue;
+            };
+            let top = offset + st.top + st.layout.staff_top;
+            let bottom = top
+                + match st.kind {
+                    StaveKind::Notation => 4.0 * st.layout.notation.staff_space,
+                    StaveKind::Tab => (f32::from(st.strings) - 1.0) * p.metrics.string_spacing,
+                };
+            // Centred on the track's first stave here: centred on notation and TAB
+            // together, the name fell in the gap between them (seen in a render).
+            if spans.last().is_none_or(|last| last.0 != i) {
+                spans.push((i, top, bottom));
+            }
+        }
+        let size = self.tab_size;
+        let right =
+            dx + p.track_name_width - mc_notation::TRACK_NAME_GAP_DIGITS * p.metrics.digit_width;
+        for (i, top, bottom) in spans {
+            let Some(name) = p.track_names.get(i) else {
+                continue;
+            };
+            let shown: String = name
+                .chars()
+                .map(|c| if self.text.glyph(c).is_ok() { c } else { '?' })
+                .collect();
+            let (gids, w) = self.shape(&shown, size)?;
+            let y = (top + bottom) / 2.0;
+            ops.push(Op::Text {
+                font: FontId::Text,
+                size,
+                gray: INK,
+                x: right - w,
+                y: self.baseline(y - size / 2.0, size),
+                gids,
+            });
+        }
+        Ok(())
+    }
+
+    /// One TAB glyph at stave offset (`dx`, `dy`).
+    fn tab_glyph(
+        &mut self,
+        ops: &mut Vec<Op>,
+        g: &mc_notation::Glyph,
+        dx: f32,
+        dy: f32,
+    ) -> Result<(), PdfError> {
+        let k = self.k;
+        let fs = self.tab_size;
+        {
             let (x, y) = (dx + g.x, dy + g.y);
             match &g.kind {
                 GlyphKind::Fret {

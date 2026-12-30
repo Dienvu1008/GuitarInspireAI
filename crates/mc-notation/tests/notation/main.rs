@@ -290,11 +290,91 @@ fn print_random_facts() {
     }
 }
 
+/// ADR-041 section 15: crossed voices, a second, unisons; on screen and print sizes.
+#[test]
+fn s15_voices_meeting_at_one_onset() {
+    let score = samples::voices_meeting();
+    for m in [
+        LayoutMetrics::default(),
+        mc_notation::PageSetup::default().metrics(),
+    ] {
+        let l = layout(&score, &m);
+        let r = check::check(&score, &l);
+        assert!(r.violations.is_empty(), "{}", r.summary());
+        let st = l.systems[0]
+            .staves
+            .iter()
+            .find(|s| s.kind == mc_notation::StaveKind::Notation)
+            .unwrap();
+        let n = &st.layout.notation;
+        let head = |bar: usize, voice: usize, beat: usize| {
+            n.facts
+                .notes
+                .iter()
+                .find(|f| f.bar == bar && f.voice == voice && f.beat == beat)
+                .unwrap()
+                .head
+        };
+        let stem = |bar: usize, voice: usize, beat: usize| {
+            n.facts
+                .stems
+                .iter()
+                .find(|s| s.bar == bar && s.voice == voice && s.beat == beat)
+                .unwrap()
+                .x
+        };
+        let eps = 0.01;
+        // Crossed: the up-stem voice moves right of the down-stem voice.
+        let (up, down) = (head(0, 0, 0), head(0, 1, 0));
+        assert!(up.x >= down.right() - eps, "crossed {up:?} {down:?}");
+        // A second: the down-stem voice moves right; the stems line up.
+        let (up, down) = (head(0, 0, 1), head(0, 1, 1));
+        assert!(down.x >= up.right() - eps, "second {up:?} {down:?}");
+        let t = mc_notation::smufl::DEFAULTS.stem_thickness * n.staff_space;
+        assert!((stem(0, 0, 1) - stem(0, 1, 1)).abs() <= t + eps);
+        // A unison of two quarters shares one head.
+        assert_eq!(head(0, 0, 2), head(0, 1, 2));
+        // A third: nothing moves.
+        assert!((head(0, 0, 3).x - head(0, 1, 3).x).abs() < eps);
+        // A unison with different heads: side by side.
+        let (up, down) = (head(1, 0, 0), head(1, 1, 0));
+        assert!(down.x >= up.right() - eps, "unison {up:?} {down:?}");
+    }
+}
+
+/// Section 15 negative control: with the voices put back in one place, the check sees
+/// the collision.
+#[test]
+fn s15_voices_apart_check_catches_a_collision() {
+    let score = samples::voices_meeting();
+    let mut l = layout(&score, &LayoutMetrics::default());
+    let st = l.systems[0]
+        .staves
+        .iter_mut()
+        .find(|s| s.kind == mc_notation::StaveKind::Notation)
+        .unwrap();
+    let facts = &mut st.layout.notation.facts;
+    let x = facts
+        .notes
+        .iter()
+        .find(|f| f.bar == 0 && f.voice == 0 && f.beat == 1)
+        .unwrap()
+        .head
+        .x;
+    for f in facts.notes.iter_mut() {
+        if f.bar == 0 && f.voice == 1 && f.beat == 1 {
+            f.head.x = x;
+        }
+    }
+    assert!(check::check(&score, &l).has("voices-apart"));
+}
+
 #[test]
 fn random_scores_cover_the_rules() {
     let m = LayoutMetrics::default();
     let (mut acc, mut ties, mut seconds, mut tuplets, mut two_voices, mut ledgers, mut keys) =
         (0, 0, 0, 0, 0, 0, 0);
+    let mut met = 0;
     for seed in 0..300 {
         let score = random::random_score(seed);
         let l = layout(&score, &m);
@@ -306,6 +386,20 @@ fn random_scores_cover_the_rules() {
                 seconds += f.notes.iter().filter(|n| n.displaced).count();
                 tuplets += f.tuplets.len();
                 two_voices += f.stems.iter().filter(|s| s.voice == 1).count();
+                // Section 15: heads moved off their anchor for the other voice (a head
+                // not displaced by a second in its own chord sits centred on the
+                // anchor unless it was moved).
+                met += f
+                    .notes
+                    .iter()
+                    .filter(|n| {
+                        !n.displaced
+                            && f.anchors.iter().any(|a| {
+                                (a.bar, a.voice, a.beat) == (n.bar, n.voice, n.beat)
+                                    && (n.head.x - (a.x - n.head.w / 2.0)).abs() > 0.1 * n.head.w
+                            })
+                    })
+                    .count();
                 ledgers += f.notes.iter().filter(|n| !n.ledgers.is_empty()).count();
                 keys += f.key_signs;
             }
@@ -317,6 +411,7 @@ fn random_scores_cover_the_rules() {
         ("seconds", seconds),
         ("tuplets", tuplets),
         ("second-voice stems", two_voices),
+        ("voices moved apart", met),
         ("ledger lines", ledgers),
         ("key signs", keys),
     ] {
