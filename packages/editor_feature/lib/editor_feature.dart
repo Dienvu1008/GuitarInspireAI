@@ -17,7 +17,8 @@ export 'src/document_controller.dart'
         cursorOverlayProvider,
         documentFactoryProvider,
         editorProvider,
-        fileDialogsProvider;
+        fileDialogsProvider,
+        projectFileSyncProvider;
 export 'src/editor_cursor.dart';
 export 'src/inspector.dart' show Inspector;
 export 'src/edit_pad.dart' show EditPad;

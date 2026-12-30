@@ -4,3 +4,4 @@ library;
 
 export 'src/app_paths.dart';
 export 'src/file_dialogs.dart';
+export 'src/saf_documents.dart';

@@ -1,5 +1,7 @@
 import 'dart:io' show Platform;
 
+import 'package:app_platform/app_platform.dart';
+
 import 'package:core_bridge/core_bridge.dart';
 import 'package:editor_feature/editor_feature.dart';
 import 'package:flutter/material.dart';
@@ -32,10 +34,22 @@ Future<void> main() async {
     playback = null;
   }
 
+  // ADR-046: on Android, files go through the Storage Access Framework; the
+  // file_selector plugin there has no save dialog and opens copies only.
+  final saf = Platform.isAndroid
+      ? SafFileDialogs(
+          channel: const MethodChannelDocuments(),
+          workDirectory: applicationCacheDirectory,
+        )
+      : null;
   runApp(
     ProviderScope(
       overrides: [
         documentFactoryProvider.overrideWithValue(CoreBridge.documents),
+        if (saf != null) ...[
+          fileDialogsProvider.overrideWithValue(saf),
+          projectFileSyncProvider.overrideWithValue(saf),
+        ],
         ...playbackOverrides(playback, CoreBridge.midi),
         musicXmlServiceProvider.overrideWithValue(CoreBridge.musicXml),
         pdfServiceProvider.overrideWithValue(CoreBridge.pdf),

@@ -13,6 +13,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
+    private val documents = DocumentsBridge(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // S12: the Rust audio host needs the application Context before the engine starts.
@@ -53,6 +54,9 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // Files (ADR-046): the Storage Access Framework pickers and document I/O.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DOCUMENTS_CHANNEL)
+            .setMethodCallHandler(documents::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -93,7 +97,15 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // FlutterActivity is a plain Activity, so picker results arrive here.
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!documents.onActivityResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
     override fun onDestroy() {
+        documents.onDestroy()
         if (isFinishing) AudioBridge.send = null
         super.onDestroy()
     }
@@ -116,6 +128,7 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val CHANNEL = "guitarinspire/permissions"
         const val AUDIO_CHANNEL = "guitarinspire/audio"
+        const val DOCUMENTS_CHANNEL = "guitarinspire/documents"
         const val REQUEST_MIC = 4201
         const val KEY_ASKED = "mic_asked"
     }

@@ -17,6 +17,12 @@ final fileDialogsProvider = Provider<FileDialogs>(
   (ref) => const SystemFileDialogs(),
 );
 
+/// Writes a saved project back to the user's file where the platform keeps a working
+/// copy (Android, ADR-046). Nothing to do on desktop.
+final projectFileSyncProvider = Provider<ProjectFileSync>(
+  (ref) => const NoProjectFileSync(),
+);
+
 /// Builds the playback cursor overlay for a TAB system, given a tick-to-x mapper and the
 /// system height. The app overrides it with a `PlaybackCursor` from `playback_feature`;
 /// by default there is no cursor (editor_feature does not depend on playback, FF-05).
@@ -241,7 +247,13 @@ final class DocumentController extends Notifier<EditorState> {
 
   Future<bool> open() async {
     if (!await confirmReplace()) return false;
-    final path = await ref.read(fileDialogsProvider).pickProjectToOpen();
+    final String? path;
+    try {
+      path = await ref.read(fileDialogsProvider).pickProjectToOpen();
+    } on FileAccessError catch (e) {
+      state = state.copyWith(message: 'Could not open the file: ${e.message}');
+      return false;
+    }
     if (path == null) return false;
     return openPath(path);
   }
@@ -252,16 +264,39 @@ final class DocumentController extends Notifier<EditorState> {
 
   /// Saves; asks for a location when the document has none yet.
   Future<bool> save() async {
-    if (state.summary.location == null) return saveAs();
-    return _guard(() => state.service.save());
+    final location = state.summary.location;
+    if (location == null) return saveAs();
+    if (!await _guard(() => state.service.save())) return false;
+    return _sync(location);
   }
 
   Future<bool> saveAs() async {
-    final path = await ref
-        .read(fileDialogsProvider)
-        .pickProjectToSave(suggestedName: 'Untitled.$projectExtension');
+    final String? path;
+    try {
+      path = await ref
+          .read(fileDialogsProvider)
+          .pickProjectToSave(suggestedName: 'Untitled.$projectExtension');
+    } on FileAccessError catch (e) {
+      state = state.copyWith(message: 'Could not save: ${e.message}');
+      return false;
+    }
     if (path == null) return false;
-    return _guard(() => state.service.saveAs(path));
+    if (!await _guard(() => state.service.saveAs(path!))) return false;
+    return _sync(path);
+  }
+
+  /// Writes the saved project back to the user's file (ADR-046). On failure the core
+  /// has saved the working copy only, so the user is told the file was not written.
+  Future<bool> _sync(String path) async {
+    try {
+      await ref.read(projectFileSyncProvider).saved(path);
+      return true;
+    } on FileAccessError catch (e) {
+      state = state.copyWith(
+        message: 'Saved here, but not to your file: ${e.message}',
+      );
+      return false;
+    }
   }
 
   Future<bool> undo() => _guard(() => state.service.undo());

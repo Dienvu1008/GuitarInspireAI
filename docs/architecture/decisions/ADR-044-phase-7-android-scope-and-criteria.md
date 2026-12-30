@@ -236,3 +236,12 @@ Done under the autonomous mission authorization (the user's mission message of 2
 | U6 landscape | Layout met (widget test); not seen on the device | |
 
 Limits of this part: the File menu on a phone offers New, Open, Save and Save As only. The import and export items (MIDI, MusicXML, PDF, Guitar Pro) are not offered yet. The Mixer, pattern tools and Inspector are not reachable on a phone. The tuner microphone is released when another screen is selected (tested). Multi-digit fret entry is available through the pad's digits within the 600 ms window, as on the keyboard.
+
+### 11.5 Slice 7-5 (files on Android), part 1: 2026-12-30
+
+Done under the autonomous mission authorization, without a device. Design in [ADR-046](ADR-046-android-storage-access-framework.md).
+
+- Found: `file_selector_android` has no save dialog. Save As and exports threw `UnimplementedError` on Android. Its open returns a cache copy, so Save never changed the user's file. Both are replaced by the documents channel.
+- Done: open, Save, Save As (system create-document dialog), imports and exports through SAF. Working copies; write-back after save; every error shown as a status message.
+- Verified: 18 contract tests in `app_platform`, 4 controller tests in `editor_feature`, and `:app:compileDebugKotlin` locally.
+- **Not verified:** any of it on a device (Hardware Validation Backlog, SAF). Autosave on Android and its budget are not measured.
