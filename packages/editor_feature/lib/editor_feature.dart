@@ -20,7 +20,8 @@ export 'src/document_controller.dart'
         fileDialogsProvider;
 export 'src/editor_cursor.dart';
 export 'src/inspector.dart' show Inspector;
-export 'src/key_bindings.dart' show coalesceWindowMs;
+export 'src/edit_pad.dart' show EditPad;
+export 'src/key_bindings.dart' show EditorIntent, coalesceWindowMs;
 export 'src/keyboard_handler.dart' show KeyboardHandler;
 export 'src/pattern_editor.dart' show PatternEditorDialog, showPatternEditor;
 export 'src/tab_metrics.dart' show measureTabMetrics;

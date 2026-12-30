@@ -221,3 +221,18 @@ Other findings of this slice:
 Effort (a record, not a check): agent time was not recorded precisely, because the session was interrupted twice and the clock moved by several days between interruptions. Calendar time: from 2026-11-30 (branch created) to 2026-12-07 (merge). The user's time: two 10-minute listening runs, the Bluetooth check, two guitar runs, and the decisions.
 
 Open from this slice: P7 (a quiet room, as before) and an upstream request to cpal for a performance-mode option, after which `third_party/cpal` is deleted.
+### 11.4 Slice 7-4 (compact layout and touch editing), part 1: 2026-12-07
+
+Done under the autonomous mission authorization (the user's mission message of 2026-12-07). Only the checks that need no phone are claimed here.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| U1 bottom navigation Tuner, Chords, Score | Met (widget test) | `app/lib/src/compact_shell.dart`; a rail replaces the bar in landscape. |
+| U2 no overflow at 360x800, 412x915, 800x360 | Met (widget test) | `app/test/compact_shell_test.dart`, 3 sizes, every screen. |
+| U3 touch editing, targets >= 48 dp | Met (widget test) | `EditPad` in `editor_feature`; fret 0 to 9, rest (insert beat), dot, five durations, string and beat moves, undo, redo, delete. The pad sends the same intents as the keyboard, so the core validates every edit. A test enters a note, undoes and redoes it. |
+| U3 tap places the cursor | Existing | `TabView` already handles tap-down. Not re-tested on a phone. |
+| U4 device integration test | Not run | Phone not connected in this step. |
+| U5 frame times on the phone | Not run | Same. |
+| U6 landscape | Layout met (widget test); not seen on the device | |
+
+Limits of this part: the File menu on a phone offers New, Open, Save and Save As only. The import and export items (MIDI, MusicXML, PDF, Guitar Pro) are not offered yet. The Mixer, pattern tools and Inspector are not reachable on a phone. The tuner microphone is released when another screen is selected (tested). Multi-digit fret entry is available through the pad's digits within the 600 ms window, as on the keyboard.
