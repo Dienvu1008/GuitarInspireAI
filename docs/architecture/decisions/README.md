@@ -90,3 +90,4 @@ Related documents: links
 | [ADR-045](ADR-045-android-low-latency-vendored-cpal.md) | Low-latency audio on Android: a vendored cpal with a one-function patch (Phase 7, slice 7-3) | Accepted (2026-12-07) |
 | [ADR-046](ADR-046-android-storage-access-framework.md) | Android files through the Storage Access Framework: a documents channel and working copies (Phase 7, slice 7-5) | Accepted (autonomous mission authorization, 2026-12-30) |
 | [ADR-047](ADR-047-tuner-noise-gate.md) | Tuner input conditioning and reading gate: a 45 Hz high-pass and an onset, stability and level gate (Phase 7, P7; synthetic evidence) | Accepted (autonomous mission authorization, 2026-12-30) |
+| [ADR-048](ADR-048-mc-analysis-foundation.md) | mc-analysis: deterministic vocal and melody analysis foundation (Phase 8; synthetic evidence) | Accepted (autonomous mission authorization, 2026-12-30) |

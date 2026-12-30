@@ -76,6 +76,7 @@ From Phase 6, `mc-project` and `mc-app` also depend on `mc-pattern`. There is no
 | `mc-audio` | Adapter (RT) | Phase 4 | cpal streams, synth, RT queues, tuner thread; small Windows-only module for callback thread priority (MMCSS) | cpal (without `realtime`), rustysynth, rtrb, windows-sys (Windows only) |
 | `mc-dsp` | Generic (pure) | Phase 5 | YIN/MPM, FFT wrappers | realfft or rustfft |
 | `mc-pattern` | Domain (supporting) | Phase 6a | Pattern IR and binding | none |
+| `mc-analysis` | Domain (generic, pure) | Phase 8 | Pitch tracking, note segmentation, vocal range, key estimate, transposition, melody candidates with provenance ([ADR-048](decisions/ADR-048-mc-analysis-foundation.md)) | none (mc-theory, mc-dsp) |
 
 MVP crate count: 11. Mitigation for solo-developer overhead: one workspace, shared lint and CI configuration, crates added only when needed. If any crate stays under about 300 lines at Phase 5 end, merging it is reviewed (see review findings in [architecture/README.md](README.md)).
 

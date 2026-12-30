@@ -25,6 +25,7 @@ mc-guitar = { path = "crates/mc-guitar" }
 mc-notation = { path = "crates/mc-notation" }
 mc-playback = { path = "crates/mc-playback" }
 mc-dsp = { path = "crates/mc-dsp" }
+mc-analysis = { path = "crates/mc-analysis" }
 mc-midi = { path = "crates/mc-midi" }
 mc-musicxml = { path = "crates/mc-musicxml" }
 mc-guitarpro = { path = "crates/mc-guitarpro" }

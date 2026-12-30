@@ -1,0 +1,335 @@
+pub mod mc_analysis
+pub enum mc_analysis::AnalysisError
+pub mc_analysis::AnalysisError::Config(alloc::string::String)
+pub mc_analysis::AnalysisError::NonFinite(usize)
+pub mc_analysis::AnalysisError::SampleRate(f32)
+impl core::clone::Clone for mc_analysis::AnalysisError
+pub fn mc_analysis::AnalysisError::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::AnalysisError
+pub fn mc_analysis::AnalysisError::eq(&self, &Self) -> bool
+impl core::error::Error for mc_analysis::AnalysisError
+impl core::fmt::Debug for mc_analysis::AnalysisError
+pub fn mc_analysis::AnalysisError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for mc_analysis::AnalysisError
+pub fn mc_analysis::AnalysisError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for mc_analysis::AnalysisError
+impl core::marker::Freeze for mc_analysis::AnalysisError
+impl core::marker::Send for mc_analysis::AnalysisError
+impl core::marker::Sync for mc_analysis::AnalysisError
+impl core::marker::Unpin for mc_analysis::AnalysisError
+impl core::marker::UnsafeUnpin for mc_analysis::AnalysisError
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::AnalysisError
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::AnalysisError
+pub enum mc_analysis::KeyEstimate
+pub mc_analysis::KeyEstimate::Ambiguous
+pub mc_analysis::KeyEstimate::Ambiguous::candidates: alloc::vec::Vec<mc_analysis::KeyCandidate>
+pub mc_analysis::KeyEstimate::Ambiguous::evidence: mc_analysis::KeyEvidence
+pub mc_analysis::KeyEstimate::Confident
+pub mc_analysis::KeyEstimate::Confident::candidates: alloc::vec::Vec<mc_analysis::KeyCandidate>
+pub mc_analysis::KeyEstimate::Confident::evidence: mc_analysis::KeyEvidence
+pub mc_analysis::KeyEstimate::Insufficient(mc_analysis::KeyEvidence)
+impl mc_analysis::KeyEstimate
+pub fn mc_analysis::KeyEstimate::key(&self) -> core::option::Option<mc_analysis::KeyCandidate>
+impl core::clone::Clone for mc_analysis::KeyEstimate
+pub fn mc_analysis::KeyEstimate::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::KeyEstimate
+pub fn mc_analysis::KeyEstimate::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::KeyEstimate
+pub fn mc_analysis::KeyEstimate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for mc_analysis::KeyEstimate
+impl core::marker::Freeze for mc_analysis::KeyEstimate
+impl core::marker::Send for mc_analysis::KeyEstimate
+impl core::marker::Sync for mc_analysis::KeyEstimate
+impl core::marker::Unpin for mc_analysis::KeyEstimate
+impl core::marker::UnsafeUnpin for mc_analysis::KeyEstimate
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::KeyEstimate
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::KeyEstimate
+pub enum mc_analysis::RangeError
+pub mc_analysis::RangeError::Insufficient
+pub mc_analysis::RangeError::Insufficient::voiced_seconds: f64
+impl core::clone::Clone for mc_analysis::RangeError
+pub fn mc_analysis::RangeError::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::RangeError
+pub fn mc_analysis::RangeError::eq(&self, &Self) -> bool
+impl core::error::Error for mc_analysis::RangeError
+impl core::fmt::Debug for mc_analysis::RangeError
+pub fn mc_analysis::RangeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for mc_analysis::RangeError
+pub fn mc_analysis::RangeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::RangeError
+impl core::marker::StructuralPartialEq for mc_analysis::RangeError
+impl core::marker::Freeze for mc_analysis::RangeError
+impl core::marker::Send for mc_analysis::RangeError
+impl core::marker::Sync for mc_analysis::RangeError
+impl core::marker::Unpin for mc_analysis::RangeError
+impl core::marker::UnsafeUnpin for mc_analysis::RangeError
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::RangeError
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::RangeError
+pub struct mc_analysis::KeyCandidate
+pub mc_analysis::KeyCandidate::mode: mc_theory::key::Mode
+pub mc_analysis::KeyCandidate::score: f32
+pub mc_analysis::KeyCandidate::tonic: mc_theory::pitch::PitchClass
+impl mc_analysis::KeyCandidate
+pub fn mc_analysis::KeyCandidate::signature(&self) -> mc_theory::key::KeySignature
+impl core::clone::Clone for mc_analysis::KeyCandidate
+pub fn mc_analysis::KeyCandidate::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::KeyCandidate
+pub fn mc_analysis::KeyCandidate::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::KeyCandidate
+pub fn mc_analysis::KeyCandidate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::KeyCandidate
+impl core::marker::StructuralPartialEq for mc_analysis::KeyCandidate
+impl core::marker::Freeze for mc_analysis::KeyCandidate
+impl core::marker::Send for mc_analysis::KeyCandidate
+impl core::marker::Sync for mc_analysis::KeyCandidate
+impl core::marker::Unpin for mc_analysis::KeyCandidate
+impl core::marker::UnsafeUnpin for mc_analysis::KeyCandidate
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::KeyCandidate
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::KeyCandidate
+pub struct mc_analysis::KeyEvidence
+pub mc_analysis::KeyEvidence::notes: usize
+pub mc_analysis::KeyEvidence::pitch_classes: usize
+pub mc_analysis::KeyEvidence::weighted_seconds: f64
+impl core::clone::Clone for mc_analysis::KeyEvidence
+pub fn mc_analysis::KeyEvidence::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::KeyEvidence
+pub fn mc_analysis::KeyEvidence::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::KeyEvidence
+pub fn mc_analysis::KeyEvidence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::KeyEvidence
+impl core::marker::StructuralPartialEq for mc_analysis::KeyEvidence
+impl core::marker::Freeze for mc_analysis::KeyEvidence
+impl core::marker::Send for mc_analysis::KeyEvidence
+impl core::marker::Sync for mc_analysis::KeyEvidence
+impl core::marker::Unpin for mc_analysis::KeyEvidence
+impl core::marker::UnsafeUnpin for mc_analysis::KeyEvidence
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::KeyEvidence
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::KeyEvidence
+pub struct mc_analysis::MelodyCandidate
+pub mc_analysis::MelodyCandidate::cents: f32
+pub mc_analysis::MelodyCandidate::confidence: f32
+pub mc_analysis::MelodyCandidate::duration: f64
+pub mc_analysis::MelodyCandidate::midi: u8
+pub mc_analysis::MelodyCandidate::start: f64
+impl core::clone::Clone for mc_analysis::MelodyCandidate
+pub fn mc_analysis::MelodyCandidate::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::MelodyCandidate
+pub fn mc_analysis::MelodyCandidate::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::MelodyCandidate
+pub fn mc_analysis::MelodyCandidate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::MelodyCandidate
+impl core::marker::StructuralPartialEq for mc_analysis::MelodyCandidate
+impl core::marker::Freeze for mc_analysis::MelodyCandidate
+impl core::marker::Send for mc_analysis::MelodyCandidate
+impl core::marker::Sync for mc_analysis::MelodyCandidate
+impl core::marker::Unpin for mc_analysis::MelodyCandidate
+impl core::marker::UnsafeUnpin for mc_analysis::MelodyCandidate
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::MelodyCandidate
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::MelodyCandidate
+pub struct mc_analysis::NoteConfig
+pub mc_analysis::NoteConfig::max_gap_s: f64
+pub mc_analysis::NoteConfig::min_note_s: f64
+pub mc_analysis::NoteConfig::smooth_s: f64
+pub mc_analysis::NoteConfig::split_cents: f32
+pub mc_analysis::NoteConfig::split_hold_s: f64
+impl mc_analysis::NoteConfig
+pub fn mc_analysis::NoteConfig::voice() -> Self
+impl core::clone::Clone for mc_analysis::NoteConfig
+pub fn mc_analysis::NoteConfig::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::NoteConfig
+pub fn mc_analysis::NoteConfig::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::NoteConfig
+pub fn mc_analysis::NoteConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::NoteConfig
+impl core::marker::StructuralPartialEq for mc_analysis::NoteConfig
+impl core::marker::Freeze for mc_analysis::NoteConfig
+impl core::marker::Send for mc_analysis::NoteConfig
+impl core::marker::Sync for mc_analysis::NoteConfig
+impl core::marker::Unpin for mc_analysis::NoteConfig
+impl core::marker::UnsafeUnpin for mc_analysis::NoteConfig
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::NoteConfig
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::NoteConfig
+pub struct mc_analysis::PitchFrame
+pub mc_analysis::PitchFrame::clarity: f32
+pub mc_analysis::PitchFrame::hz: core::option::Option<f32>
+pub mc_analysis::PitchFrame::level_db: f32
+pub mc_analysis::PitchFrame::time: f64
+impl core::clone::Clone for mc_analysis::PitchFrame
+pub fn mc_analysis::PitchFrame::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::PitchFrame
+pub fn mc_analysis::PitchFrame::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::PitchFrame
+pub fn mc_analysis::PitchFrame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::PitchFrame
+impl core::marker::StructuralPartialEq for mc_analysis::PitchFrame
+impl core::marker::Freeze for mc_analysis::PitchFrame
+impl core::marker::Send for mc_analysis::PitchFrame
+impl core::marker::Sync for mc_analysis::PitchFrame
+impl core::marker::Unpin for mc_analysis::PitchFrame
+impl core::marker::UnsafeUnpin for mc_analysis::PitchFrame
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::PitchFrame
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::PitchFrame
+pub struct mc_analysis::PitchTrack
+pub mc_analysis::PitchTrack::config: mc_analysis::TrackerConfig
+pub mc_analysis::PitchTrack::frames: alloc::vec::Vec<mc_analysis::PitchFrame>
+impl mc_analysis::PitchTrack
+pub fn mc_analysis::PitchTrack::hop_seconds(&self) -> f64
+pub fn mc_analysis::PitchTrack::voiced_seconds(&self) -> f64
+impl core::clone::Clone for mc_analysis::PitchTrack
+pub fn mc_analysis::PitchTrack::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::PitchTrack
+pub fn mc_analysis::PitchTrack::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::PitchTrack
+pub fn mc_analysis::PitchTrack::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for mc_analysis::PitchTrack
+impl core::marker::Freeze for mc_analysis::PitchTrack
+impl core::marker::Send for mc_analysis::PitchTrack
+impl core::marker::Sync for mc_analysis::PitchTrack
+impl core::marker::Unpin for mc_analysis::PitchTrack
+impl core::marker::UnsafeUnpin for mc_analysis::PitchTrack
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::PitchTrack
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::PitchTrack
+pub struct mc_analysis::PitchTracker
+impl mc_analysis::PitchTracker
+pub fn mc_analysis::PitchTracker::config(&self) -> &mc_analysis::TrackerConfig
+pub fn mc_analysis::PitchTracker::new(mc_analysis::TrackerConfig) -> core::result::Result<Self, mc_analysis::AnalysisError>
+pub fn mc_analysis::PitchTracker::push(&mut self, &[f32], impl core::ops::function::FnMut(mc_analysis::PitchFrame)) -> core::result::Result<(), mc_analysis::AnalysisError>
+impl core::fmt::Debug for mc_analysis::PitchTracker
+pub fn mc_analysis::PitchTracker::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for mc_analysis::PitchTracker
+impl core::marker::Send for mc_analysis::PitchTracker
+impl core::marker::Sync for mc_analysis::PitchTracker
+impl core::marker::Unpin for mc_analysis::PitchTracker
+impl core::marker::UnsafeUnpin for mc_analysis::PitchTracker
+impl !core::panic::unwind_safe::RefUnwindSafe for mc_analysis::PitchTracker
+impl !core::panic::unwind_safe::UnwindSafe for mc_analysis::PitchTracker
+pub struct mc_analysis::Provenance
+pub mc_analysis::Provenance::parameters_hash: u64
+pub mc_analysis::Provenance::producer: &'static str
+pub mc_analysis::Provenance::source_hash: u64
+pub mc_analysis::Provenance::version: &'static str
+impl core::clone::Clone for mc_analysis::Provenance
+pub fn mc_analysis::Provenance::clone(&self) -> Self
+impl core::cmp::Eq for mc_analysis::Provenance
+impl core::cmp::PartialEq for mc_analysis::Provenance
+pub fn mc_analysis::Provenance::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::Provenance
+pub fn mc_analysis::Provenance::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for mc_analysis::Provenance
+pub fn mc_analysis::Provenance::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for mc_analysis::Provenance
+impl core::marker::StructuralPartialEq for mc_analysis::Provenance
+impl core::marker::Freeze for mc_analysis::Provenance
+impl core::marker::Send for mc_analysis::Provenance
+impl core::marker::Sync for mc_analysis::Provenance
+impl core::marker::Unpin for mc_analysis::Provenance
+impl core::marker::UnsafeUnpin for mc_analysis::Provenance
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::Provenance
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::Provenance
+pub struct mc_analysis::SungNote
+pub mc_analysis::SungNote::confidence: f32
+pub mc_analysis::SungNote::end: f64
+pub mc_analysis::SungNote::midi: f32
+pub mc_analysis::SungNote::spread_cents: f32
+pub mc_analysis::SungNote::start: f64
+impl mc_analysis::SungNote
+pub fn mc_analysis::SungNote::duration(&self) -> f64
+pub fn mc_analysis::SungNote::nearest(&self) -> (u8, f32)
+impl core::clone::Clone for mc_analysis::SungNote
+pub fn mc_analysis::SungNote::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::SungNote
+pub fn mc_analysis::SungNote::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::SungNote
+pub fn mc_analysis::SungNote::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::SungNote
+impl core::marker::StructuralPartialEq for mc_analysis::SungNote
+impl core::marker::Freeze for mc_analysis::SungNote
+impl core::marker::Send for mc_analysis::SungNote
+impl core::marker::Sync for mc_analysis::SungNote
+impl core::marker::Unpin for mc_analysis::SungNote
+impl core::marker::UnsafeUnpin for mc_analysis::SungNote
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::SungNote
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::SungNote
+pub struct mc_analysis::TrackerConfig
+pub mc_analysis::TrackerConfig::clarity_gate: f32
+pub mc_analysis::TrackerConfig::highpass_hz: f32
+pub mc_analysis::TrackerConfig::hop: usize
+pub mc_analysis::TrackerConfig::max_hz: f32
+pub mc_analysis::TrackerConfig::min_hz: f32
+pub mc_analysis::TrackerConfig::sample_rate: f32
+pub mc_analysis::TrackerConfig::silence_db: f32
+pub mc_analysis::TrackerConfig::window: usize
+impl mc_analysis::TrackerConfig
+pub fn mc_analysis::TrackerConfig::voice(f32) -> Self
+impl core::clone::Clone for mc_analysis::TrackerConfig
+pub fn mc_analysis::TrackerConfig::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::TrackerConfig
+pub fn mc_analysis::TrackerConfig::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::TrackerConfig
+pub fn mc_analysis::TrackerConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::TrackerConfig
+impl core::marker::StructuralPartialEq for mc_analysis::TrackerConfig
+impl core::marker::Freeze for mc_analysis::TrackerConfig
+impl core::marker::Send for mc_analysis::TrackerConfig
+impl core::marker::Sync for mc_analysis::TrackerConfig
+impl core::marker::Unpin for mc_analysis::TrackerConfig
+impl core::marker::UnsafeUnpin for mc_analysis::TrackerConfig
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::TrackerConfig
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::TrackerConfig
+pub struct mc_analysis::TranspositionSuggestion
+pub mc_analysis::TranspositionSuggestion::fits: bool
+pub mc_analysis::TranspositionSuggestion::outside: u8
+pub mc_analysis::TranspositionSuggestion::semitones: i8
+impl core::clone::Clone for mc_analysis::TranspositionSuggestion
+pub fn mc_analysis::TranspositionSuggestion::clone(&self) -> Self
+impl core::cmp::Eq for mc_analysis::TranspositionSuggestion
+impl core::cmp::PartialEq for mc_analysis::TranspositionSuggestion
+pub fn mc_analysis::TranspositionSuggestion::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::TranspositionSuggestion
+pub fn mc_analysis::TranspositionSuggestion::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::TranspositionSuggestion
+impl core::marker::StructuralPartialEq for mc_analysis::TranspositionSuggestion
+impl core::marker::Freeze for mc_analysis::TranspositionSuggestion
+impl core::marker::Send for mc_analysis::TranspositionSuggestion
+impl core::marker::Sync for mc_analysis::TranspositionSuggestion
+impl core::marker::Unpin for mc_analysis::TranspositionSuggestion
+impl core::marker::UnsafeUnpin for mc_analysis::TranspositionSuggestion
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::TranspositionSuggestion
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::TranspositionSuggestion
+pub struct mc_analysis::VocalRange
+pub mc_analysis::VocalRange::highest: f32
+pub mc_analysis::VocalRange::lowest: f32
+pub mc_analysis::VocalRange::tessitura_high: f32
+pub mc_analysis::VocalRange::tessitura_low: f32
+pub mc_analysis::VocalRange::voiced_seconds: f64
+impl core::clone::Clone for mc_analysis::VocalRange
+pub fn mc_analysis::VocalRange::clone(&self) -> Self
+impl core::cmp::PartialEq for mc_analysis::VocalRange
+pub fn mc_analysis::VocalRange::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mc_analysis::VocalRange
+pub fn mc_analysis::VocalRange::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mc_analysis::VocalRange
+impl core::marker::StructuralPartialEq for mc_analysis::VocalRange
+impl core::marker::Freeze for mc_analysis::VocalRange
+impl core::marker::Send for mc_analysis::VocalRange
+impl core::marker::Sync for mc_analysis::VocalRange
+impl core::marker::Unpin for mc_analysis::VocalRange
+impl core::marker::UnsafeUnpin for mc_analysis::VocalRange
+impl core::panic::unwind_safe::RefUnwindSafe for mc_analysis::VocalRange
+impl core::panic::unwind_safe::UnwindSafe for mc_analysis::VocalRange
+pub const mc_analysis::FIT_TOLERANCE: f32
+pub const mc_analysis::KEY_MARGIN: f32
+pub const mc_analysis::KEY_MIN_SCORE: f32
+pub const mc_analysis::MIN_KEY_NOTES: usize
+pub const mc_analysis::MIN_KEY_PITCH_CLASSES: usize
+pub const mc_analysis::MIN_KEY_SECONDS: f64
+pub const mc_analysis::MIN_VOICED_FOR_RANGE_S: f64
+pub fn mc_analysis::estimate_key(&[mc_analysis::SungNote]) -> mc_analysis::KeyEstimate
+pub fn mc_analysis::hz_to_midi(f32) -> f32
+pub fn mc_analysis::melody_candidates(&[mc_analysis::SungNote], f32) -> alloc::vec::Vec<mc_analysis::MelodyCandidate>
+pub fn mc_analysis::midi_to_hz(f32) -> f32
+pub fn mc_analysis::provenance(&[f32], &mc_analysis::TrackerConfig, &mc_analysis::NoteConfig) -> mc_analysis::Provenance
+pub fn mc_analysis::segment_notes(&mc_analysis::PitchTrack, &mc_analysis::NoteConfig) -> alloc::vec::Vec<mc_analysis::SungNote>
+pub fn mc_analysis::suggest_transposition(&mc_analysis::VocalRange, u8, u8) -> mc_analysis::TranspositionSuggestion
+pub fn mc_analysis::track_pitch(&[f32], &mc_analysis::TrackerConfig) -> core::result::Result<mc_analysis::PitchTrack, mc_analysis::AnalysisError>
+pub fn mc_analysis::vocal_range(&mc_analysis::PitchTrack) -> core::result::Result<mc_analysis::VocalRange, mc_analysis::RangeError>

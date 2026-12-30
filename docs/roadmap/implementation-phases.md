@@ -174,6 +174,7 @@ Common testing: golden files, fuzzing for importers, format fixtures appended (f
 
 - Objective: Record vocals, pitch tracking, range estimate, key estimate from notes, transposition suggestions, melody to MIDI candidates.
 - Prerequisites: ADR-013 implementation, `mc-analysis` crate, recording support in `mc-audio`, audio assets in format (minor bump), Q-16. Complexity: Medium to high.
+- Status (2026-12-30): the `mc-analysis` crate exists ([ADR-048](../architecture/decisions/ADR-048-mc-analysis-foundation.md)): pitch tracking, notes, range, key, transposition and melody candidates with provenance, verified on synthetic signals only. Still open: ADR-013 `Candidate<T>` and `AcceptCandidate`, recording, Q-16 (the user), FFI and UI, and a real-voice test set.
 
 ## Phase 9: MIR and ML candidates (research, timeboxed)
 

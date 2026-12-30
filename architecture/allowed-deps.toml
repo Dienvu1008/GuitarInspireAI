@@ -152,3 +152,12 @@ phase = 6
 internal = ["mc-theory", "mc-score", "mc-guitar"]
 external = []
 dev_external = ["proptest"]
+
+[mc-analysis]
+layer = "domain"
+phase = 8
+# ADR-048 and dependency-rules.md: analysis may depend on theory and dsp only. criterion
+# for the throughput bench; proptest and assert_no_alloc as in mc-dsp.
+internal = ["mc-theory", "mc-dsp"]
+external = []
+dev_external = ["proptest", "assert_no_alloc", "criterion"]
