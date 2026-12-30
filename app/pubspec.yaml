@@ -31,7 +31,7 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   # SHA-256 lock of the bundled SoundFont in app/test/soundfont_test.dart (4c).
-  crypto: 3.0.6
+  crypto: 3.0.8
 
 flutter:
   uses-material-design: true
