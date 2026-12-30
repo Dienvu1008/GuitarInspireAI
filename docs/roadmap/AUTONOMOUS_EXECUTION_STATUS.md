@@ -37,7 +37,6 @@ CI runs #159 to #161 (`838e43e`, `588ad6e`, `6d03f31`) failed only in the cargo-
 ## Known bugs and limits
 
 - Screen: a bar number on every track's TAB stave (print fixed, ADR-041 section 15).
-- Notation: two down-stem voices (voices 2 to 4) have no collision rule.
 - Guitar Pro: GP 5.10, GPX and GP7 refused.
 - `file_selector_android` has no save dialog (read from its source); replaced by ADR-046.
 

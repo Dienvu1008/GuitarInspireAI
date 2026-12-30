@@ -342,6 +342,41 @@ fn s15_voices_meeting_at_one_onset() {
     }
 }
 
+/// ADR-041 section 15: two down-stem voices at one onset are set side by side: a
+/// second, a unison with another head, and a third (where a stem would cross a head).
+#[test]
+fn s15_two_down_stem_voices() {
+    let score = samples::three_voices();
+    for m in [
+        LayoutMetrics::default(),
+        mc_notation::PageSetup::default().metrics(),
+    ] {
+        let l = layout(&score, &m);
+        let r = check::check(&score, &l);
+        assert!(r.violations.is_empty(), "{}", r.summary());
+        let n = &l.systems[0]
+            .staves
+            .iter()
+            .find(|s| s.kind == mc_notation::StaveKind::Notation)
+            .unwrap()
+            .layout
+            .notation;
+        let head = |voice: usize, beat: usize| {
+            n.facts
+                .notes
+                .iter()
+                .find(|f| f.bar == 0 && f.voice == voice && f.beat == beat)
+                .unwrap()
+                .head
+        };
+        let eps = 0.01;
+        assert!(head(2, 0).x >= head(1, 0).right() - eps, "second");
+        assert!(head(2, 1).x >= head(1, 1).right() - eps, "unison");
+        // Beat 3 of voice 3 is index 3 (after the eighth and its rest).
+        assert!(head(2, 3).x >= head(1, 2).right() - eps, "third");
+    }
+}
+
 /// Section 15 negative control: with the voices put back in one place, the check sees
 /// the collision.
 #[test]

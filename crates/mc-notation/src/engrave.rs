@@ -288,7 +288,52 @@ fn separate_voices(beats: &mut [PBeat]) {
             l.dot_extra = l.dot_extra.max(dot_extra);
         }
     }
+    separate_down_voices(beats);
     joint_accidentals(beats);
+}
+
+/// ADR-041 section 15: two down-stem voices (voices 2 to 4) at one onset. Their stems
+/// point the same way, so the higher voice's stem would run through the lower voice's
+/// heads, and a second or a unison would put heads on each other: the later voice
+/// always moves right of the earlier one, except for a shared unison head. Both stems
+/// are on the left of their heads, so they do not meet. Runs after the up/down rule,
+/// so the earlier voice's shift counts.
+fn separate_down_voices(beats: &mut [PBeat]) {
+    let downs: Vec<usize> = (0..beats.len())
+        .filter(|i| !beats[*i].stem_up && !beats[*i].notes.is_empty() && !beats[*i].bar_rest)
+        .collect();
+    for (k, &a) in downs.iter().enumerate() {
+        for &b in &downs[k + 1..] {
+            let (ea, eb) = (&beats[a], &beats[b]);
+            if ea.onset != eb.onset || ea.voice == eb.voice {
+                continue;
+            }
+            let (left, right) = if ea.voice < eb.voice { (a, b) } else { (b, a) };
+            let (l, r) = (&beats[left], &beats[right]);
+            let shared = l.notes.len() == 1
+                && r.notes.len() == 1
+                && l.notes[0].position == r.notes[0].position
+                // Same direction: one head serves both only for the same value, so the
+                // stems and flags coincide too.
+                && l.exponent == r.exponent
+                && l.dots == r.dots
+                && l.tuplet == r.tuplet
+                && l.notes[0].written == r.notes[0].written;
+            if shared {
+                continue;
+            }
+            let hl = glyph_width(SmuflGlyph::notehead(l.exponent));
+            let hr = glyph_width(SmuflGlyph::notehead(r.exponent));
+            let (el, er) = (head_extent(l), head_extent(r));
+            let left_right_edge = -hl / 2.0 + l.head_shift + el.1;
+            let shift = (left_right_edge - (-hr / 2.0 + er.0)).max(r.head_shift);
+            let right_right_edge = -hr / 2.0 + shift + er.1;
+            let dot_extra = (right_right_edge - left_right_edge).max(0.0);
+            beats[right].head_shift = shift;
+            let l = &mut beats[left];
+            l.dot_extra = l.dot_extra.max(dot_extra);
+        }
+    }
 }
 
 /// ADR-041 section 15: the accidentals of every voice at one onset form one stack of

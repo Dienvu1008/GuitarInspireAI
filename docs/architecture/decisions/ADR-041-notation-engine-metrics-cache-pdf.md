@@ -888,7 +888,7 @@ The anchor (the TAB column) does not move, so N2 alignment holds. Column reserve
 - Renders checked by the agent: `feature_rich` A4, page 2 of LARGE (20 tracks, split systems), and the voices fixture.
 
 **Limits.**
-- Collisions between two down-stem voices (voices 2 to 4) have no rule yet.
+- Two down-stem voices (voices 2 to 4): added the same day (`separate_down_voices`). With stems in one direction, the later voice always moves right of the earlier one, except for a unison of the very same value. Otherwise the higher voice's stem crosses the lower voice's heads, which the check rule found at a third. The fixture is `samples::three_voices`; a mutation that disables the rule fails its test.
 - Names are not abbreviated on later systems, so the column has the same width on every system.
 - The screen still shows a bar number on every track's TAB stave.
 

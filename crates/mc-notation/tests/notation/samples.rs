@@ -113,6 +113,28 @@ pub fn voices_meeting() -> Score {
     s
 }
 
+/// ADR-041 section 15: three voices, two of them with stems down. Beat 1: voice 3 a
+/// second below voice 2; beat 2: voice 3 in unison with voice 2 (other head); beat 3:
+/// a third apart (voice 2's stem would cross voice 3's head).
+pub fn three_voices() -> Score {
+    let mut s = new_score("three voices", bar((3, 4), 0), 1);
+    let t = s.track_at(0).unwrap().id();
+    s.add_voice(t, 0).unwrap();
+    s.add_voice(t, 0).unwrap();
+    let q = v(2);
+    put(&mut s, 0, 0, q, &[pos(1, 0)], false); // E4
+    put(&mut s, 0, 1, q, &[pos(2, 1)], false); // C4
+    put(&mut s, 0, 2, q, &[pos(3, 4)], false); // B3, a second below
+    put(&mut s, 0, 0, q, &[pos(1, 0)], false); // E4
+    put(&mut s, 0, 1, q, &[pos(2, 1)], false); // C4
+    put(&mut s, 0, 2, v(3), &[pos(3, 5)], false); // C4 eighth: unison, other head kind
+    put(&mut s, 0, 2, v(3), &[], false);
+    put(&mut s, 0, 0, q, &[pos(1, 3)], false); // G4
+    put(&mut s, 0, 1, q, &[pos(2, 1)], false); // C4
+    put(&mut s, 0, 2, q, &[pos(4, 5)], false); // G3
+    s
+}
+
 /// Input 1: A C major scale, two octaves up from the low E, in quarters (ledger lines).
 pub fn scale() -> Score {
     let degrees = [

@@ -92,7 +92,6 @@ Related documents: [README.md](README.md), [implementation-phases.md](implementa
     - Two voices that meet at one onset are set side by side, and their accidentals share one stack.
   - Still open:
     - The screen shows a bar number on every track.
-    - Two down-stem voices (voices 2 to 4) have no collision rule.
   - Evidence gaps (ADR-041 section 14): end to end in the app, LARGE with notation is not shown within budget. After 6c-6, TYPICAL with notation is within 16 ms in 6 of 10 runs on the reference machine (see the 6c exit report).
 - Effects are tie, let ring, dead note and, from Phase 6a-1 (ADR-035), accent, palm mute,
   string-percussive and a down or up stroke per beat. They are set in the inspector; there
