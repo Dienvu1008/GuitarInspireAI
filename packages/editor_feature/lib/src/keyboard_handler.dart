@@ -58,6 +58,9 @@ final class KeyboardHandler {
     return KeyEventResult.handled;
   }
 
+  /// Runs one editor intent from a touch control, in order with key actions.
+  void perform(EditorIntent intent) => _enqueue(() => _handle(intent));
+
   void _enqueue(Future<void> Function() action) {
     _queue = _queue.then((_) => _disposed ? null : action()).catchError((
       Object error,

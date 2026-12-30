@@ -7,6 +7,7 @@ import 'package:tools_feature/tools_feature.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'close_guard.dart';
+import 'compact_shell.dart';
 import 'guitar_pro_menu.dart';
 import 'midi_menu.dart';
 import 'musicxml_menu.dart';
@@ -51,6 +52,7 @@ class _ShellState extends ConsumerState<Shell> {
   Widget build(BuildContext context) {
     final s = ref.watch(editorProvider);
     final editor = ref.read(editorProvider.notifier);
+    final compact = isCompact(MediaQuery.sizeOf(context));
     // While playing, a score edit (revision bump) recompiles and swaps the timeline so
     // the change is heard without a restart (ADR-028 item 5). Only active when the
     // engine started.
@@ -87,49 +89,57 @@ class _ShellState extends ConsumerState<Shell> {
         autofocus: true,
         onKeyEvent: (_, event) => _keys.handleKey(event),
         child: Scaffold(
+          drawer: compact
+              ? const Drawer(child: SafeArea(child: TrackList()))
+              : null,
           // The status and navigation bars cover the menu bar on Android (edge to edge);
           // the insets are zero on desktop.
           body: SafeArea(
-            child: Column(
-              children: [
-                _MenuBar(shortcuts: shortcuts, keys: _keys),
-                const Divider(height: 1),
-                if (ref.watch(playbackAvailableProvider)) ...[
-                  TransportBar(cursorMasterBar: s.cursor.bar),
-                  const Divider(height: 1),
-                ],
-                Expanded(
-                  child: Row(
+            child: compact
+                ? CompactBody(keys: _keys)
+                : Column(
                     children: [
-                      const SizedBox(width: 220, child: TrackList()),
-                      const VerticalDivider(width: 1),
-                      const Expanded(child: TabView()),
-                      const VerticalDivider(width: 1),
-                      if (ref.watch(playbackAvailableProvider) &&
-                          ref.watch(mixerVisibleProvider)) ...[
-                        const SizedBox(
-                          key: ValueKey('mixer-panel'),
-                          width: 280,
-                          child: MixerPanel(),
+                      _MenuBar(shortcuts: shortcuts, keys: _keys),
+                      const Divider(height: 1),
+                      if (ref.watch(playbackAvailableProvider)) ...[
+                        TransportBar(cursorMasterBar: s.cursor.bar),
+                        const Divider(height: 1),
+                      ],
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 220, child: TrackList()),
+                            const VerticalDivider(width: 1),
+                            const Expanded(child: TabView()),
+                            const VerticalDivider(width: 1),
+                            if (ref.watch(playbackAvailableProvider) &&
+                                ref.watch(mixerVisibleProvider)) ...[
+                              const SizedBox(
+                                key: ValueKey('mixer-panel'),
+                                width: 280,
+                                child: MixerPanel(),
+                              ),
+                              const VerticalDivider(width: 1),
+                            ],
+                            if (ref.watch(tunerVisibleProvider)) ...[
+                              const SizedBox(width: 240, child: TunerView()),
+                              const VerticalDivider(width: 1),
+                            ],
+                            if (ref.watch(chordVisibleProvider)) ...[
+                              const SizedBox(
+                                width: 280,
+                                child: ChordFinderView(),
+                              ),
+                              const VerticalDivider(width: 1),
+                            ],
+                            const SizedBox(width: 220, child: Inspector()),
+                          ],
                         ),
-                        const VerticalDivider(width: 1),
-                      ],
-                      if (ref.watch(tunerVisibleProvider)) ...[
-                        const SizedBox(width: 240, child: TunerView()),
-                        const VerticalDivider(width: 1),
-                      ],
-                      if (ref.watch(chordVisibleProvider)) ...[
-                        const SizedBox(width: 280, child: ChordFinderView()),
-                        const VerticalDivider(width: 1),
-                      ],
-                      const SizedBox(width: 220, child: Inspector()),
+                      ),
+                      const Divider(height: 1),
+                      _StatusBar(state: s),
                     ],
                   ),
-                ),
-                const Divider(height: 1),
-                _StatusBar(state: s),
-              ],
-            ),
           ),
         ),
       ),

@@ -13,7 +13,9 @@ final playbackAvailableProvider = Provider<bool>((ref) => false);
 
 /// Whether the tuner panel is shown (Tools menu toggle). The microphone opens when the
 /// panel is shown and closes when it is hidden (privacy), driven by the panel's lifecycle.
-final tunerVisibleProvider = NotifierProvider<TunerVisible, bool>(TunerVisible.new);
+final tunerVisibleProvider = NotifierProvider<TunerVisible, bool>(
+  TunerVisible.new,
+);
 
 /// Boolean toggle for the tuner panel (a small Notifier instead of the legacy
 /// StateProvider, Q-12: no code generation).
@@ -22,6 +24,8 @@ final class TunerVisible extends Notifier<bool> {
   bool build() => false;
 
   void toggle() => state = !state;
+
+  void set(bool visible) => state = visible;
 }
 
 /// Whether the chord finder panel is shown (Tools menu toggle).
@@ -58,7 +62,10 @@ final class MixerVisible extends Notifier<bool> {
 /// MIDI import), the provider rebuilds and a fresh service is bound; the old one is
 /// closed. If starting the engine failed (no audio device), [playbackFactoryProvider]
 /// is null and the override throws, which the shell guards by not showing transport.
-List<Override> playbackOverrides(PlaybackFactory? factory, MidiService midi) => [
+List<Override> playbackOverrides(
+  PlaybackFactory? factory,
+  MidiService midi,
+) => [
   playbackAvailableProvider.overrideWithValue(factory != null),
   if (factory != null) playbackFactoryProvider.overrideWithValue(factory),
   midiServiceProvider.overrideWithValue(midi),
@@ -71,9 +78,7 @@ List<Override> playbackOverrides(PlaybackFactory? factory, MidiService midi) => 
   if (factory != null)
     playbackServiceProvider.overrideWith((ref) {
       // Rebuilds when the active document changes; close the previous service.
-      final document = ref.watch(
-        editorProvider.select((s) => s.service),
-      );
+      final document = ref.watch(editorProvider.select((s) => s.service));
       final service = factory.forDocument(document);
       ref.onDispose(service.close);
       return service;
